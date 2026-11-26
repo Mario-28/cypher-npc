@@ -11,12 +11,22 @@
       "Combat": "Combat",
       "Equipment": "Equipment",
       "Info": "Info",
-      "Settings": "Settings"
+      "Settings": "Settings",
+      "MonsterStats": "Monster Stats"
     },
     "Main": {
       "System": "System",
-      "BasicInfo": "Basic Info",
-      "Roleplay": "Roleplay",
+      "Attacks": "Attacks",
+      "NoAttacks": "No attacks — add them on the COMBAT tab.",
+      "RoleplaySummary": "Roleplay",
+      "RoleplayEmpty": "No cues yet — fill in the Personality pages of the dossier (Persona tab).",
+      "CueFirstImpression": "First impression",
+      "CueTraits": "Traits",
+      "CueStrangers": "With strangers",
+      "CueFamiliar": "Once familiar",
+      "CueMotive": "Motives",
+      "CueFriendship": "Friendship",
+      "CueAttraction": "Attraction",
       "Name": "Name",
       "NamePlaceholder": "NPC name",
       "Level": "Level",
@@ -37,7 +47,7 @@
       "TraitAdvicePlaceholder": "Roleplay advice (e.g. Always touches his ring when lying)",
       "AddTrait": "Add trait",
       "NoTraits": "No traits yet - add one to bring this NPC to life.",
-      "DropJournalHint": "Drop journals here from the sidebar or compendiums."    
+      "DropJournalHint": "Drop journals here from the sidebar or compendiums."
     },
     "Persona": {
       "Description": "Description",
@@ -47,7 +57,22 @@
       "Mannerisms": "Voice & mannerisms",
       "MannerismsPlaceholder": "Speech patterns, gestures, habits at the table...",
       "Secrets": "Secrets & hooks",
-      "SecretsPlaceholder": "What is this NPC hiding? What can the GM pull on?"
+      "SecretsPlaceholder": "What is this NPC hiding? What can the GM pull on?",
+      "QuickNotes": "Quick notes",
+      "QuickNotesHint": "Freeform fields from earlier versions. Dossier sections above are the recommended home for new detail."
+    },
+    "Dossier": {
+      "Import": "Import NPC Dossier (.html)",
+      "ImportShort": "Import .html",
+      "ImportHint": "Load a filled Steelbound NPC Dossier HTML file — all sections are filled in at once.",
+      "ImportDone": "Dossier imported: {scalars} fields, {lists} lists. Native fields (name, level, health, damage, movement) were synced.",
+      "ImportFailed": "Dossier import failed — see the browser console for details.",
+      "ImportNotDossier": "That file does not look like an NPC Dossier (no data-save fields found).",
+      "ImportEmpty": "The dossier file contains no filled fields — nothing to import.",
+      "ListPlaceholder": "One item per line...",
+      "Add": "+ Add",
+      "AddEntry": "Add entry…",
+      "RemoveEntry": "Remove entry"
     },
     "Action": {
       "Attacks": "Attacks",
@@ -61,11 +86,14 @@
       "Damage": "Damage",
       "Armor": "Armor",
       "InitiativeBonus": "Initiative bonus",
+      "Behaviour": "Behaviour",
+      "BehaviourPlaceholder": "How the NPC acts in a fight — morale, retreat thresholds, collateral damage habits…",
       "DecreaseHealth": "Decrease health (Alt: -10)",
       "IncreaseHealth": "Increase health (Alt: +10)",
       "ResetHealth": "Reset health to maximum",
       "PrimaryAttacks": "Primary Attacks",
       "SecondaryAttacks": "Secondary Attacks",
+      "SpecialAttacks": "Special Attacks",
       "Defenses": "Defenses",
       "DefaultDefense": "Default Defense",
       "ActiveDefense": "Active defense",
@@ -80,7 +108,10 @@
     },
     "Equipment": {
       "DropHint": "Drag items here from compendiums or other sheets.",
-      "EnableHint": "Additional sections (armor, ammunition, cyphers, artifacts, oddities, materials) can be enabled on the Settings tab."
+      "EnableHint": "Additional sections (armor, ammunition, cyphers, artifacts, oddities, materials) can be enabled on the Settings tab.",
+      "Assets": "Assets",
+      "AssetsEmpty": "No assets recorded.",
+      "AssetPlaceholder": "Add an asset…"
     },
     "Info": {
       "Notes": "Stat block & notes",
@@ -119,7 +150,8 @@
       "DeleteTitle": "Delete item",
       "DeleteConfirm": "Delete \"{name}\"? This cannot be undone.",
       "Empty": "Nothing here yet.",
-      "Count": "{count} items"
+      "Count": "{count} items",
+      "Drop": "Drop item"
     },
     "ItemTypes": {
       "attack": "Attack",
@@ -150,7 +182,6 @@
       "DeleteConfirm": "Delete the trait \"{name}\"?",
       "Unnamed": "Unnamed trait"
     },
-
     "Choices": {
       "Unspecified": "-",
       "NpcType": {
@@ -221,6 +252,8 @@
     "TokenHud": {
       "Target": "TARGET",
       "Attack": "ATTACK",
+      "SpecialAttackTitle": "Special Attacks",
+      "NoSpecialAttacks": "This NPC has no special attack items.",
       "Defense": "DEFENSE",
       "NoAttacks": "This NPC has no attack items.",
       "PickAttack": "Choose Attack",
@@ -228,12 +261,35 @@
       "DefenseRoll": "Defense",
       "ArmorRating": "Armor",
       "PrimaryAttacks": "Primary",
-      "SecondaryAttacks": "Secondary"
+      "SecondaryAttacks": "Secondary",
+      "SpecialAttacks": "Special Attacks",
+      "EndTurn": "END TURN",
+      "EndTurnTitle": "End this NPC's turn",
+      "NoCombat": "There is no active combat encounter.",
+      "NotInCombat": "This NPC is not part of the current combat.",
+      "NotYourTurn": "It is not this NPC's turn yet.",
+      "GmOnlyEndTurn": "Only the GM can end combat turns."
     },
     "Warnings": {
       "ItemTypeBlocked": "Abilities, skills and similar character properties can only be carried by PCs and companions, not by NPCs.",
       "DefenseDropBlocked": "The Defenses box only accepts armor and ability items.",
+      "SpecialDropBlocked": "The Special Attacks box only accepts attack items.",
       "WrongSystem": "CYPHER NPC requires the Cypher System game system. The sheet was not registered."
+    },
+    "Transfer": {
+      "Title": "Import / Export",
+      "Hint": "Export writes everything on this sheet to a single .npc.json file — stats, persona dossier, monster stats, tactics, notes and all items. Import fills it all back; empty values in the file are skipped, so a partial file never wipes existing data.",
+      "Import": "Import .npc.json",
+      "Export": "Export .npc.json",
+      "ImportDone": "NPC imported: {fields} fields, {items} items.",
+      "ImportFailed": "Import failed — see the browser console for details.",
+      "ImportNotJson": "That file is not valid JSON.",
+      "ExportDone": "NPC exported: {name}.npc.json"
+    },
+    "Monster": {
+      "Import": "Import enemy sheet HTML",
+      "ImportDone": "Monster stats imported from enemy sheet.",
+      "AttacksHeading": "Attack Profiles"
     }
   }
 }

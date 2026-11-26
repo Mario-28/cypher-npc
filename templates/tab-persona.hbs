@@ -1,55 +1,381 @@
-{{!-- PERSONA tab: description, demeanor, personality, mannerisms, secrets. --}}
+{{!-- PERSONA tab: NPC dossier (Steelbound V2 look) — tab strip of dossier
+      pages, page cards with grouped fields, editable lists, attribute dials;
+      plus description, demeanor, and legacy quick notes. --}}
 <section class="tab cne-tab-persona {{tab.cssClass}}" data-group="primary" data-tab="persona">
   {{#if limited}}
   <p class="cne-empty">{{localize "CNE.Main.Name"}}: {{actor.name}}</p>
   {{else}}
+  {{#if isMonster}}
   <div class="cne-column">
 
-    <fieldset class="cne-panel cne-panel-editor">
-      <legend class="cne-ribbon">{{localize "CNE.Persona.Description"}}</legend>
-      {{#if editable}}
-      <prose-mirror name="system.description" toggled value="{{system.description}}">
-        {{{enrichedDescription}}}
-      </prose-mirror>
-      {{else}}
-      <div class="cne-enriched">{{{enrichedDescription}}}</div>
-      {{/if}}
-    </fieldset>
-
-    <fieldset class="cne-panel">
-      <legend class="cne-ribbon">{{localize "CNE.Persona.Demeanor"}}</legend>
-      <div class="cne-field">
-        <label class="cne-label cne-sr-only" for="cne-demeanor-{{actor.id}}">{{localize "CNE.Persona.Demeanor"}}</label>
-        <select id="cne-demeanor-{{actor.id}}" class="cne-input" name="flags.cypher-npc-elegance.demeanor">
-          {{selectOptions demeanorChoices selected=flags.demeanor}}
-        </select>
+    {{!-- MONSTER STATS --}}
+    <div class="cne-dossier cne-monster-dossier">
+      <div class="cne-dossier-toolbar">
+        {{#if editable}}
+        <div class="cne-dossier-import">
+          <button type="button" class="cne-action-btn cne-import-btn" data-monster-import title="{{localize 'CNE.Monster.Import'}}">
+            <i class="fa-solid fa-file-import" inert></i>
+          </button>
+          <input type="file" class="cne-monster-file" accept=".html,.htm,text/html" hidden
+                 aria-label="{{localize 'CNE.Monster.Import'}}">
+        </div>
+        {{/if}}
+        <div class="cne-dossier-tabs cne-monster-tabs" role="tablist" aria-label="Monster stats sections">
+          {{#each monsterTabs}}
+          <button type="button" class="cne-dossier-tab{{#if active}} active{{/if}}" role="tab"
+                  data-monster-tab="{{id}}" style="--accent: {{accent}};"
+                  aria-selected="{{#if active}}true{{else}}false{{/if}}">
+            <span class="cne-dossier-tab-index">{{index}}</span>{{short}}
+          </button>
+          {{/each}}
+        </div>
       </div>
-    </fieldset>
 
-    <fieldset class="cne-panel">
-      <legend class="cne-ribbon">{{localize "CNE.Persona.Personality"}}</legend>
-      <label class="cne-label cne-sr-only" for="cne-personality-{{actor.id}}">{{localize "CNE.Persona.Personality"}}</label>
-      <textarea id="cne-personality-{{actor.id}}" class="cne-input cne-textarea" rows="4"
-                name="flags.cypher-npc-elegance.personality"
-                placeholder="{{localize 'CNE.Persona.PersonalityPlaceholder'}}">{{flags.personality}}</textarea>
-    </fieldset>
+      {{#each monsterPages}}
+      <div class="cne-dossier-page cne-monster-page{{#if active}} active{{/if}}" data-monster-page="{{id}}"
+           style="--accent: {{accent}};" {{#unless active}}hidden{{/unless}}>
+        <div class="cne-page-head">
+          <span class="cne-page-number">{{index}}</span>
+          <div class="cne-page-head-text">
+            <h2>{{name}}</h2>
+            <p>{{summary}}</p>
+          </div>
+        </div>
 
-    <fieldset class="cne-panel">
-      <legend class="cne-ribbon">{{localize "CNE.Persona.Mannerisms"}}</legend>
-      <label class="cne-label cne-sr-only" for="cne-mannerisms-{{actor.id}}">{{localize "CNE.Persona.Mannerisms"}}</label>
-      <textarea id="cne-mannerisms-{{actor.id}}" class="cne-input cne-textarea" rows="3"
-                name="flags.cypher-npc-elegance.mannerisms"
-                placeholder="{{localize 'CNE.Persona.MannerismsPlaceholder'}}">{{flags.mannerisms}}</textarea>
-    </fieldset>
+        {{#if dashboard}}
+        {{!-- ==================== MAIN DASHBOARD ==================== --}}
+        <div class="cne-monster-dashboard">
 
-    <fieldset class="cne-panel">
-      <legend class="cne-ribbon">{{localize "CNE.Persona.Secrets"}}</legend>
-      <label class="cne-label cne-sr-only" for="cne-secrets-{{actor.id}}">{{localize "CNE.Persona.Secrets"}}</label>
-      <textarea id="cne-secrets-{{actor.id}}" class="cne-input cne-textarea" rows="3"
-                name="flags.cypher-npc-elegance.secrets"
-                placeholder="{{localize 'CNE.Persona.SecretsPlaceholder'}}">{{flags.secrets}}</textarea>
-    </fieldset>
+          {{!-- Name + tags --}}
+          <div class="cne-md-name-row">
+            <h1 class="cne-md-name">{{../actor.name}}</h1>
+            <textarea class="cne-md-tags cne-dinput" rows="1"
+                      name="flags.cypher-npc-elegance.monster.tags"
+                      placeholder="tags / keywords…">{{dashboard.tags}}</textarea>
+          </div>
+
+          {{!-- Stat strip: Level · Target · Health · Damage · Armor --}}
+          <div class="cne-md-statstrip">
+            <div class="cne-md-stat">
+              <label class="cne-md-stat-label">Level</label>
+              <input class="cne-md-stat-value cne-number-input" type="number" min="1" max="10"
+                     name="system.basic.level" value="{{dashboard.level}}">
+            </div>
+            <div class="cne-md-stat cne-md-stat-readonly">
+              <span class="cne-md-stat-label">Target</span>
+              <span class="cne-md-stat-value">{{dashboard.target}}</span>
+            </div>
+            <div class="cne-md-stat">
+              <label class="cne-md-stat-label">Health</label>
+              <div class="cne-md-stat-pair">
+                <input class="cne-md-stat-value cne-number-input" type="number" min="0"
+                       name="system.pools.health.value" value="{{dashboard.health}}">
+                <span class="cne-md-stat-sep">/</span>
+                <input class="cne-md-stat-value cne-number-input" type="number" min="0"
+                       name="system.pools.health.max" value="{{dashboard.healthMax}}">
+              </div>
+            </div>
+            <div class="cne-md-stat">
+              <label class="cne-md-stat-label">Damage</label>
+              <input class="cne-md-stat-value cne-number-input" type="number" min="0"
+                     name="system.combat.damage" value="{{dashboard.damage}}">
+            </div>
+            <div class="cne-md-stat">
+              <label class="cne-md-stat-label">Armor</label>
+              <input class="cne-md-stat-value cne-number-input" type="number" min="0"
+                     name="system.combat.armor" value="{{dashboard.armor}}">
+            </div>
+          </div>
+
+          {{!-- Classification: Role · Size · Faction --}}
+          <div class="cne-md-classrow">
+            <div class="cne-md-class">
+              <label class="cne-md-class-label">Role</label>
+              <textarea class="cne-dinput" rows="1"
+                        name="flags.cypher-npc-elegance.monster.role"
+                        placeholder="skirmisher, brute…">{{dashboard.role}}</textarea>
+            </div>
+            <div class="cne-md-class">
+              <label class="cne-md-class-label">Size</label>
+              <textarea class="cne-dinput" rows="1"
+                        name="flags.cypher-npc-elegance.monster.size"
+                        placeholder="human-sized, large…">{{dashboard.size}}</textarea>
+            </div>
+            <div class="cne-md-class">
+              <label class="cne-md-class-label">Faction</label>
+              <textarea class="cne-dinput" rows="1"
+                        name="flags.cypher-npc-elegance.monster.faction"
+                        placeholder="pack, cult, solitary…">{{dashboard.faction}}</textarea>
+            </div>
+          </div>
+
+          {{!-- One-line hook --}}
+          <div class="cne-md-hook">
+            <label class="cne-md-hook-label">Hook</label>
+            <textarea class="cne-dinput" rows="2"
+                      name="flags.cypher-npc-elegance.monster.hook"
+                      placeholder="One sentence that sells this creature…">{{dashboard.hook}}</textarea>
+          </div>
+
+          {{!-- Three summary cards --}}
+          <div class="cne-md-summaries">
+            <div class="cne-md-summary">
+              <span class="cne-md-summary-label">Appearance</span>
+              <p class="cne-md-summary-text">{{#if dashboard.appearanceShort}}{{dashboard.appearanceShort}}{{else}}—{{/if}}</p>
+              <span class="cne-md-summary-src">Profile · 04</span>
+            </div>
+            <div class="cne-md-summary">
+              <span class="cne-md-summary-label">Motive &amp; Environment</span>
+              <p class="cne-md-summary-text">
+                {{#if dashboard.motive}}{{dashboard.motive}}{{else}}—{{/if}}
+                {{#if dashboard.environment}}<br><em>{{dashboard.environment}}</em>{{/if}}
+              </p>
+              <span class="cne-md-summary-src">Statistics · 01</span>
+            </div>
+            <div class="cne-md-summary">
+              <span class="cne-md-summary-label">Combat behaviour</span>
+              <p class="cne-md-summary-text">{{#if dashboard.combatSummary}}{{dashboard.combatSummary}}{{else}}—{{/if}}</p>
+              <span class="cne-md-summary-src">Combat · 02</span>
+            </div>
+          </div>
+
+          {{!-- Best defenses chips --}}
+          <div class="cne-md-defenses">
+            <span class="cne-md-defenses-label">Best defenses</span>
+            <div class="cne-md-chips">
+              <span class="cne-md-chip{{#unless dashboard.mightDefense}} cne-md-chip-empty{{/unless}}">
+                Might {{#if dashboard.mightDefense}}{{dashboard.mightDefense}}{{else}}—{{/if}}
+              </span>
+              <span class="cne-md-chip{{#unless dashboard.speedDefense}} cne-md-chip-empty{{/unless}}">
+                Speed {{#if dashboard.speedDefense}}{{dashboard.speedDefense}}{{else}}—{{/if}}
+              </span>
+              <span class="cne-md-chip{{#unless dashboard.initiativeLevel}} cne-md-chip-empty{{/unless}}">
+                Init {{#if dashboard.initiativeLevel}}{{dashboard.initiativeLevel}}{{else}}—{{/if}}
+              </span>
+              <span class="cne-md-chip{{#unless dashboard.perceptionLevel}} cne-md-chip-empty{{/unless}}">
+                Percept {{#if dashboard.perceptionLevel}}{{dashboard.perceptionLevel}}{{else}}—{{/if}}
+              </span>
+            </div>
+          </div>
+
+          {{!-- Weakness --}}
+          <div class="cne-md-weakness">
+            <span class="cne-md-weakness-label">Weakness</span>
+            <span class="cne-md-weakness-text">{{#if dashboard.weaknesses}}{{dashboard.weaknesses}}{{else}}—{{/if}}</span>
+          </div>
+
+          {{!-- Notes --}}
+          <div class="cne-md-notes">
+            <label class="cne-md-notes-label">Notes</label>
+            <textarea class="cne-dinput" rows="4"
+                      name="flags.cypher-npc-elegance.monster.notes"
+                      placeholder="GM impressions, rulings, adaptations…">{{dashboard.notes}}</textarea>
+          </div>
+
+        </div>
+        {{!-- ==================== END DASHBOARD ==================== --}}
+        {{else}}
+        {{#each groups}}
+        {{#if name}}<div class="cne-section-heading"><h3>{{name}}</h3></div>{{/if}}
+        <div class="cne-dossier-grid">
+          {{#each fields}}
+          <div class="cne-dfield{{#if wide}} wide{{/if}}">
+            <label class="cne-dfield-label">{{label}}</label>
+            {{#if hint}}<span class="cne-dfield-hint">{{hint}}</span>{{/if}}
+
+            {{#if isList}}
+            <div class="cne-list" data-list-key="{{key}}" data-list-ns="monster">
+              <input type="hidden" name="{{name}}" value="{{value}}">
+              {{#if items.length}}
+              <ol class="cne-list-items">
+                {{#each items}}
+                <li>
+                  <span class="cne-list-entry">{{this}}</span>
+                  {{#if ../editable}}
+                  <button type="button" class="cne-list-remove" data-action="dossierListRemove"
+                          data-index="{{@index}}" title="{{localize 'CNE.Dossier.RemoveEntry'}}">✕</button>
+                  {{/if}}
+                </li>
+                {{/each}}
+              </ol>
+              {{/if}}
+              {{#if editable}}
+              <div class="cne-list-addrow">
+                <input type="text" class="cne-list-addinput" placeholder="{{localize 'CNE.Dossier.AddEntry'}}">
+                <button type="button" class="cne-list-add" data-action="dossierListAdd">{{localize "CNE.Dossier.Add"}}</button>
+              </div>
+              {{/if}}
+            </div>
+            {{else if isNumber}}
+            <input class="cne-dinput cne-number-input" type="number" min="0"{{#if max}} max="{{max}}"{{/if}}
+                   name="{{name}}" value="{{value}}" placeholder="—">
+            {{else if isArea}}
+            <textarea class="cne-dinput" name="{{name}}" rows="{{rows}}"
+                      placeholder="{{placeholder}}">{{value}}</textarea>
+            {{else}}
+            <textarea class="cne-dinput" name="{{name}}" rows="1"
+                      placeholder="{{placeholder}}">{{value}}</textarea>
+            {{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/each}}
+
+        {{!-- Imported attack profiles (read-only reference cards) --}}
+        {{#if attacks.length}}
+        <div class="cne-section-heading"><h3>Attack Profiles</h3></div>
+        <div class="cne-monster-attacks">
+          {{#each attacks}}
+          <div class="cne-attack-card">
+            <div class="cne-attack-head">
+              <strong>{{name}}</strong>
+              {{#if level}}<span class="cne-attack-level">Lvl {{level}}</span>{{/if}}
+            </div>
+            {{#if damage}}<div class="cne-attack-row"><span class="cne-attack-label">Damage</span> {{damage}}</div>{{/if}}
+            {{#if range}}<div class="cne-attack-row"><span class="cne-attack-label">Range</span> {{range}}</div>{{/if}}
+            {{#if defense}}<div class="cne-attack-row"><span class="cne-attack-label">Defense</span> {{defense}}{{#if pool}} ({{pool}}){{/if}}</div>{{/if}}
+            {{#if type}}<div class="cne-attack-row"><span class="cne-attack-label">Type</span> {{type}}{{#if targets}} · {{targets}}{{/if}}</div>{{/if}}
+            {{#if armor}}<div class="cne-attack-row"><span class="cne-attack-label">Ignores armor</span> {{armor}}</div>{{/if}}
+            {{#if limit}}<div class="cne-attack-row"><span class="cne-attack-label">Limit</span> {{limit}}</div>{{/if}}
+            {{#if effect}}<div class="cne-attack-effect">{{effect}}</div>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{/if}}
+        {{!-- end dashboard if --}}
+      </div>
+      {{/each}}
+    </div>
+  </div>
+  {{else}}
+  <div class="cne-column">
+
+    {{!-- NPC DOSSIER --}}
+    <div class="cne-dossier">
+      <div class="cne-dossier-toolbar">
+        {{#if editable}}
+        <div class="cne-dossier-import">
+          <button type="button" class="cne-action-btn cne-import-btn" data-dossier-import title="{{localize 'CNE.Dossier.Import'}}">
+            <i class="fa-solid fa-file-import" inert></i>
+          </button>
+          <input type="file" class="cne-dossier-file" accept=".html,.htm,text/html" hidden
+                 aria-label="{{localize 'CNE.Dossier.Import'}}">
+        </div>
+        {{/if}}
+        <div class="cne-dossier-tabs" role="tablist" aria-label="NPC dossier sections">
+          {{#each dossierTabs}}
+          <button type="button" class="cne-dossier-tab{{#if active}} active{{/if}}" role="tab"
+                  data-dossier-tab="{{id}}" style="--accent: {{accent}};"
+                  aria-selected="{{#if active}}true{{else}}false{{/if}}">
+            <span class="cne-dossier-tab-index">{{index}}</span>{{short}}
+          </button>
+          {{/each}}
+        </div>
+      </div>
+
+      {{#each dossierPages}}
+      <div class="cne-dossier-page{{#if active}} active{{/if}}" data-dossier-page="{{id}}"
+           style="--accent: {{accent}};" {{#unless active}}hidden{{/unless}}>
+        <div class="cne-page-head">
+          <span class="cne-page-number">{{index}}</span>
+          <div class="cne-page-head-text">
+            <h2>{{name}}</h2>
+            <p>{{summary}}</p>
+          </div>
+        </div>
+
+        {{#each groups}}
+        {{#if name}}<div class="cne-section-heading"><h3>{{name}}</h3></div>{{/if}}
+
+        {{#if dialList}}
+        <div class="cne-attr-rows">
+          {{#each fields}}
+          <div class="cne-attr-row">
+            <span class="cne-attr-label">{{label}}</span>
+            <span class="cne-brackets">[<input type="number" min="1" max="10" name="{{name}}" value="{{value}}">]</span>
+            <span class="cne-bounds">{{hint}}</span>
+          </div>
+          {{/each}}
+        </div>
+        {{else}}
+        <div class="cne-dossier-grid">
+          {{#each fields}}
+          <div class="cne-dfield{{#if wide}} wide{{/if}}">
+            <label class="cne-dfield-label">{{label}}</label>
+            {{#if hint}}<span class="cne-dfield-hint">{{hint}}</span>{{/if}}
+
+            {{#if isList}}
+            <div class="cne-list" data-list-key="{{key}}">
+              <input type="hidden" name="{{name}}" value="{{value}}">
+              {{#if items.length}}
+              <ol class="cne-list-items">
+                {{#each items}}
+                <li>
+                  <span class="cne-list-entry">{{this}}</span>
+                  {{#if ../editable}}
+                  <button type="button" class="cne-list-remove" data-action="dossierListRemove"
+                          data-index="{{@index}}" title="{{localize 'CNE.Dossier.RemoveEntry'}}">✕</button>
+                  {{/if}}
+                </li>
+                {{/each}}
+              </ol>
+              {{/if}}
+              {{#if editable}}
+              <div class="cne-list-addrow">
+                <input type="text" class="cne-list-addinput" placeholder="{{localize 'CNE.Dossier.AddEntry'}}">
+                <button type="button" class="cne-list-add" data-action="dossierListAdd">{{localize "CNE.Dossier.Add"}}</button>
+              </div>
+              {{/if}}
+            </div>
+            {{else if isDial}}
+            <div class="cne-brackets">[<input type="number" min="1" max="10" name="{{name}}" value="{{value}}">]</div>
+            {{else if isArea}}
+            <textarea class="cne-dinput" name="{{name}}" rows="{{rows}}"
+                      placeholder="{{placeholder}}">{{value}}</textarea>
+            {{else}}
+            <textarea class="cne-dinput" name="{{name}}" rows="1"
+                      placeholder="{{placeholder}}">{{value}}</textarea>
+            {{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{/each}}
+      </div>
+      {{/each}}
+    </div>
+
+    {{!-- LEGACY QUICK NOTES --}}
+    <details class="cne-dossier-legacy" data-dossier-section="legacy">
+      <summary class="cne-legacy-head">
+        <span class="cne-legacy-title">{{localize "CNE.Persona.QuickNotes"}}</span>
+        <span class="cne-legacy-summary">{{localize "CNE.Persona.QuickNotesHint"}}</span>
+        <i class="fa-solid fa-chevron-down cne-legacy-caret" inert></i>
+      </summary>
+      <div class="cne-legacy-body">
+        <div class="cne-field cne-span-2">
+          <label class="cne-label cne-sr-only" for="cne-personality-{{actor.id}}">{{localize "CNE.Persona.Personality"}}</label>
+          <textarea id="cne-personality-{{actor.id}}" class="cne-input cne-textarea" rows="4"
+                    name="flags.cypher-npc-elegance.personality"
+                    placeholder="{{localize 'CNE.Persona.PersonalityPlaceholder'}}">{{flags.personality}}</textarea>
+        </div>
+        <div class="cne-field cne-span-2">
+          <label class="cne-label cne-sr-only" for="cne-mannerisms-{{actor.id}}">{{localize "CNE.Persona.Mannerisms"}}</label>
+          <textarea id="cne-mannerisms-{{actor.id}}" class="cne-input cne-textarea" rows="3"
+                    name="flags.cypher-npc-elegance.mannerisms"
+                    placeholder="{{localize 'CNE.Persona.MannerismsPlaceholder'}}">{{flags.mannerisms}}</textarea>
+        </div>
+        <div class="cne-field cne-span-2">
+          <label class="cne-label cne-sr-only" for="cne-secrets-{{actor.id}}">{{localize "CNE.Persona.Secrets"}}</label>
+          <textarea id="cne-secrets-{{actor.id}}" class="cne-input cne-textarea" rows="3"
+                    name="flags.cypher-npc-elegance.secrets"
+                    placeholder="{{localize 'CNE.Persona.SecretsPlaceholder'}}">{{flags.secrets}}</textarea>
+        </div>
+      </div>
+    </details>
 
   </div>
+  {{/if}}
   {{/if}}
 </section>

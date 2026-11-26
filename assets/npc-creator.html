@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CYPHER NPC — Creator</title>
+<style>
+:root{
+  --bg:#0b0d12; --panel:#12161f; --panel2:#0e1219; --line:#232b3d; --line2:#2e3950;
+  --txt:#dfe4ee; --mut:#8b93a7; --gold:#c8a96e; --gold2:#e9c381; --red:#ff8b9e;
+  --font:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#182034 0%,var(--bg) 55%);color:var(--txt);font-family:var(--font);font-size:14px;min-height:100vh}
+header.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;padding:0 22px;height:54px;
+  background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.wordmark{font-weight:700;letter-spacing:.32em;font-size:13px;color:var(--gold2);text-transform:uppercase;white-space:nowrap}
+.wordmark small{display:block;letter-spacing:.18em;font-size:9px;color:var(--mut);font-weight:500}
+nav.tabs{display:flex;gap:2px;margin-left:8px;overflow-x:auto}
+nav.tabs button{background:none;border:none;color:var(--mut);font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  padding:8px 14px;cursor:pointer;border-radius:8px;position:relative;white-space:nowrap;transition:color .15s,background .15s}
+nav.tabs button:hover{color:var(--txt)}
+nav.tabs button.on{color:var(--gold2);background:color-mix(in srgb,var(--gold) 10%,transparent)}
+nav.tabs button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--gold)}
+main{max-width:1120px;margin:0 auto;padding:26px 22px 90px}
+.panel{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:20px;box-shadow:0 10px 30px #0006}
+.ribbon{margin:0 0 16px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold2);
+  border-bottom:1px solid var(--line);padding-bottom:8px;display:flex;align-items:center;gap:8px}
+.count{font-size:10px;background:#ffffff14;border:1px solid var(--line2);border-radius:20px;padding:1px 9px;color:var(--mut)}
+.note{color:var(--mut);font-size:12.5px;line-height:1.55;margin:0 0 14px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px 18px;margin-bottom:14px}
+.grid.nums{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.f{display:flex;flex-direction:column;gap:5px}
+.f-wide{grid-column:1/-1}
+.f-cap{display:flex;flex-direction:column;gap:1px}
+.f-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#aab2c5;font-weight:600}
+.f-hint{font-size:11px;color:var(--mut);line-height:1.4}
+input[type=text],input[type=number],textarea{background:#0b0f16;border:1px solid var(--line2);border-radius:8px;color:var(--txt);
+  font:inherit;font-size:13.5px;padding:8px 10px;width:100%;transition:border-color .15s,box-shadow .15s;outline:none}
+textarea{resize:vertical;line-height:1.5}
+input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent)}
+input::placeholder,textarea::placeholder{color:#5b6376}
+.grp{grid-column:1/-1;margin:16px 0 0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);border-left:2px solid var(--gold);padding-left:9px}
+/* dials */
+.dial{display:flex;align-items:center;gap:5px}
+.pip{width:14px;height:14px;border-radius:50%;border:1px solid var(--line2);background:#0b0f16;cursor:pointer;padding:0;transition:transform .1s,background .12s}
+.pip:hover{transform:scale(1.25)}
+.pip.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 7px color-mix(in srgb,var(--gold) 55%,transparent)}
+.dial-val{font-size:11px;color:var(--gold2);min-width:22px;text-align:right;font-family:var(--mono)}
+/* lists */
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0b0f16;border:1px solid var(--line);
+  border-radius:8px;padding:6px 6px 6px 11px;font-size:13px}
+.list li button{background:none;border:none;color:var(--mut);cursor:pointer;font-size:14px;padding:2px 7px;border-radius:6px}
+.list li button:hover{color:var(--red);background:#ffffff10}
+.list-add{display:flex;gap:8px;margin-top:8px}
+.btn-mini{background:#1a2130;border:1px solid var(--line2);color:var(--gold2);border-radius:8px;font:inherit;font-size:12px;padding:6px 12px;cursor:pointer;letter-spacing:.06em}
+.btn-mini:hover{border-color:var(--gold)}
+/* sub page nav */
+.pagenav{position:sticky;top:54px;z-index:40;display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 14px;
+  background:linear-gradient(180deg,var(--bg) 82%,transparent)}
+.chip{--acc:#c8a96e;background:none;border:1px solid var(--line2);color:var(--mut);border-radius:20px;font:inherit;font-size:11.5px;
+  letter-spacing:.08em;padding:5px 13px;cursor:pointer;transition:all .15s}
+.chip:hover{color:var(--txt);border-color:var(--acc)}
+.chip.on{color:var(--acc);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 22%,transparent)}
+.page-head{--acc:#c8a96e;border-left:3px solid var(--acc);padding:2px 0 2px 13px;margin-bottom:18px}
+.page-head h3{margin:0;font-size:17px;letter-spacing:.04em}
+.page-head p{margin:3px 0 0;color:var(--mut);font-size:12.5px}
+/* segmented */
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{background:none;border:none;color:var(--mut);font:inherit;font-size:12.5px;padding:7px 16px;cursor:pointer}
+.seg button.on{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold2)}
+/* items */
+.item{display:grid;grid-template-columns:130px 1.4fr 1.6fr 110px 90px 90px 110px 90px 34px;gap:8px;align-items:end;
+  background:#0b0f16;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:9px}
+.item .f{gap:3px}
+.item .f-label{font-size:9.5px}
+.item select{background:#0b0f16;border:1px solid var(--line2);border-radius:8px;color:var(--txt);font:inherit;font-size:12.5px;padding:8px}
+.item .del{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;height:34px;cursor:pointer}
+.item .del:hover{color:var(--red);border-color:var(--red)}
+@media(max-width:980px){.item{grid-template-columns:1fr 1fr;}.item .del{grid-column:1/-1}}
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:7px;background:#1a2130;border:1px solid var(--line2);color:var(--txt);
+  border-radius:9px;font:inherit;font-size:12.5px;letter-spacing:.05em;padding:9px 16px;cursor:pointer;transition:all .15s}
+.btn i{font-style:normal}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}
+.btn.gold{background:linear-gradient(180deg,#3a2f1c,#241c0f);border-color:var(--gold);color:var(--gold2)}
+.btn.gold:hover{box-shadow:0 0 14px color-mix(in srgb,var(--gold) 35%,transparent)}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.btnrow .btn{margin:0}
+#json-preview{font-family:var(--mono);font-size:12px;background:#080a0e;border-color:var(--line2);white-space:pre}
+.stat{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--mut);background:#0b0f16;border:1px solid var(--line);border-radius:10px;padding:11px 15px;margin-bottom:4px}
+.stat b{color:var(--gold2);font-family:var(--mono)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c2434;border:1px solid var(--gold);
+  color:var(--gold2);padding:10px 20px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wordmark">Cypher NPC<small>Creator · exports .npc.json</small></div>
+  <nav class="tabs"><button type="button" data-tab="main" class="on">Main</button><button type="button" data-tab="persona" class="">Persona</button><button type="button" data-tab="equipment" class="">Equipment</button><button type="button" data-tab="monster" class="">Monster</button><button type="button" data-tab="export" class="">Export</button></nav>
+</header>
+<main>
+
+<section class="tab active" data-tab="main">
+  <div class="panel">
+    <h3 class="ribbon">Identity</h3>
+    <div class="grid">
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Name</label><span class="f-hint">The NPC's display name.</span></div>
+        <input type="text" data-path="name" placeholder="e.g. Vessa Marlowe"></div>
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Portrait image</label><span class="f-hint">Path or URL, e.g. worlds/my-world/npcs/vessa.jpg</span></div>
+        <input type="text" data-path="img" placeholder="worlds/… or https://…"></div>
+      <div class="f" data-kind="npcType"><div class="f-cap"><label class="f-label">NPC type</label><span class="f-hint">Monster re-themes the Persona tab into the red MONSTER STATS dossier.</span></div>
+        <div class="seg" data-path="npcType">
+          <button type="button" data-val="normal" class="on">Normal</button><button type="button" data-val="monster">Monster</button>
+        </div></div>
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Role / Occupation</label></div>
+        <input type="text" data-path="flags.role" placeholder="e.g. Smuggler captain"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="ribbon">Statistics</h3>
+    <div class="grid nums">
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Level</label><span class="f-hint">1–10</span></div><input type="number" min="1" max="10" data-path="system.level"></div>
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Health</label><span class="f-hint">current value</span></div><input type="number" min="0" data-path="system.health.value"></div>
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Health max</label></div><input type="number" min="0" data-path="system.health.max"></div>
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Damage</label><span class="f-hint">0–4 track</span></div><input type="number" min="0" max="4" data-path="system.damage"></div>
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Armor</label></div><input type="number" min="0" max="10" data-path="system.armor"></div>
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Initiative bonus</label></div><input type="number" data-path="system.initiativeBonus"></div>
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Movement</label><span class="f-hint">Immediate · Short · Long · VeryLong</span></div><input type="text" data-path="flags.movement" placeholder="Short"></div>
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Size</label><span class="f-hint">Tiny · Small · Medium · Large · Huge · Gigantic</span></div><input type="text" data-path="flags.size" placeholder="Medium"></div>
+    </div>
+    <div class="grid">
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Stat block &amp; notes</label><span class="f-hint">GM-facing; HTML allowed.</span></div>
+        <textarea data-path="system.notes" rows="5" placeholder="<p>…</p>"></textarea></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="ribbon">Roleplay</h3>
+    <div class="grid">
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Tactics</label><span class="f-hint">How they fight — flee, bargain, rage?</span></div><textarea data-path="flags.tactics" rows="2"></textarea></div>
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Behaviour</label><span class="f-hint">Morale, retreat thresholds, collateral habits.</span></div><textarea data-path="flags.behaviour" rows="2"></textarea></div>
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Personality</label><span class="f-hint">How they think and feel; what drives them.</span></div><textarea data-path="flags.personality" rows="2"></textarea></div>
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Voice &amp; mannerisms</label><span class="f-hint">Speech patterns, gestures, habits at the table.</span></div><textarea data-path="flags.mannerisms" rows="2"></textarea></div>
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Secrets &amp; hooks</label><span class="f-hint">What they hide; GM pull-cords.</span></div><textarea data-path="flags.secrets" rows="2"></textarea></div>
+      <div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Assets</label><span class="f-hint">One asset per line.</span></div><textarea data-path="flags.assets" rows="2"></textarea></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="ribbon">Portrait settings</h3>
+    <div class="grid nums">
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Fit</label></div><input type="text" data-path="flags.portrait.fit" placeholder="Cover · Contain · Fill"></div>
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Orientation</label></div><input type="text" data-path="flags.portrait.orientation" placeholder="Normal · FlipH · FlipV · FlipBoth"></div>
+      <div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Align</label></div><input type="text" data-path="flags.portrait.align" placeholder="Center · Top · Bottom · Left · Right"></div>
+      <div class="f" data-kind="number"><div class="f-cap"><label class="f-label">Width %</label><span class="f-hint">10–80</span></div><input type="number" min="10" max="80" data-path="flags.portrait.width"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" data-tab="persona">
+  <div class="pagenav" id="persona-nav"><button type="button" class="chip on" data-page="portrait" style="--acc:#e9c381">Portrait</button><button type="button" class="chip " data-page="personality" style="--acc:#b6a5e6">Personality</button><button type="button" class="chip " data-page="life" style="--acc:#91d5bd">Life</button><button type="button" class="chip " data-page="bonds" style="--acc:#e9a3ad">Bonds</button><button type="button" class="chip " data-page="roleplay" style="--acc:#89c9e2">Roleplay</button><button type="button" class="chip " data-page="background" style="--acc:#dfaf82">Background</button><button type="button" class="chip " data-page="mechanics" style="--acc:#edaa91">Mechanics</button><button type="button" class="chip " data-page="dials" style="--acc:#c6b6ea">Dials</button>
+  </div>
+  
+  <section class="page" data-page="portrait" >
+    <div class="page-head" style="--acc:#e9c381"><h3>Portrait &amp; Appearance</h3><p>First impressions, body image and wardrobe.</p></div>
+    <h4 class="grp">Appearance</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">First encounter · short description</label><span class="f-hint">Vivid 2–4 sentence impression: build, face, hair, clothing, one memorable detail.</span></div><textarea data-path="flags.dossier.appearanceShort" rows="4"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Age · height · weight</label><span class="f-hint">Years, centimetres, kilograms.</span></div><input type="text" data-path="flags.dossier.appearanceVitals" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Build · shape · complexion</label></div><input type="text" data-path="flags.dossier.appearanceBuild" placeholder=""></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Face and hair</label><span class="f-hint">Face shape, eyes, brows, hair colour and style.</span></div><textarea data-path="flags.dossier.appearanceFace" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Body details &amp; measurements · optional</label></div><textarea data-path="flags.dossier.appearanceMeasures" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Unusual or anomalous traits</label><span class="f-hint">Magic, machinery, nonhuman features, injuries — or none.</span></div><textarea data-path="flags.dossier.appearanceOdd" rows="3"></textarea></div></div><h4 class="grp">Fashion &amp; Body Image</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Relationship with their body</label></div><textarea data-path="flags.dossier.fashionBody" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Signature style</label></div><textarea data-path="flags.dossier.fashionStyle" rows="3"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Outfit · casual</label></div><input type="text" data-path="flags.dossier.outfitCasual" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Outfit · formal</label></div><input type="text" data-path="flags.dossier.outfitFormal" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Outfit · leisure</label></div><input type="text" data-path="flags.dossier.outfitLeisure" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Outfit · outing</label></div><input type="text" data-path="flags.dossier.outfitOuting" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Outfit · work</label></div><input type="text" data-path="flags.dossier.outfitWork" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Outfit · intimate</label></div><input type="text" data-path="flags.dossier.outfitIntimate" placeholder=""></div></div>
+  </section>
+  <section class="page" data-page="personality" hidden>
+    <div class="page-head" style="--acc:#b6a5e6"><h3>Personality</h3><p>Dominant traits, social masks, quirks, motives, tastes.</p></div>
+    <h4 class="grp">Traits</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Dominant trait 1</label><span class="f-hint">Name the trait; show a visible example.</span></div><input type="text" data-path="flags.dossier.trait1" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Dominant trait 2</label><span class="f-hint">What does this trait cost them?</span></div><input type="text" data-path="flags.dossier.trait2" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Dominant trait 3</label><span class="f-hint">How does it surprise others?</span></div><input type="text" data-path="flags.dossier.trait3" placeholder=""></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">With strangers</label><span class="f-hint">Speech, mannerisms, conduct, agenda.</span></div><textarea data-path="flags.dossier.personStrangers" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">With familiar people</label><span class="f-hint">What shifts in voice, behaviour, loyalties?</span></div><textarea data-path="flags.dossier.personFamiliar" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.personQuirks"><div class="f-cap"><label class="f-label">Quirks · choose 5–10</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div><h4 class="grp">Motives &amp; Desires</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Core motives</label><span class="f-hint">What drives them; what do they fear losing?</span></div><textarea data-path="flags.dossier.personMotives" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.personGoals"><div class="f-cap"><label class="f-label">Concrete goals</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.personDesires"><div class="f-cap"><label class="f-label">Three desires · ranked</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div><h4 class="grp">Attraction &amp; Taste</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Friendship</label><span class="f-hint">Who wins their trust and why?</span></div><textarea data-path="flags.dossier.friendship" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Love</label><span class="f-hint">What kindles romantic interest, if any?</span></div><textarea data-path="flags.dossier.attractionLove" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.likes"><div class="f-cap"><label class="f-label">Five likes</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.dislikes"><div class="f-cap"><label class="f-label">Five dislikes</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div>
+  </section>
+  <section class="page" data-page="life" hidden>
+    <div class="page-head" style="--acc:#91d5bd"><h3>Life &amp; Habits</h3><p>People, places, possessions, everyday patterns.</p></div>
+    <h4 class="grp">People</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">What draws them to others?</label></div><textarea data-path="flags.dossier.lifePeople" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.lifeInstant"><div class="f-cap"><label class="f-label">Two instant attractions</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div><h4 class="grp">Places</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Comfort, relaxation and fun</label><span class="f-hint">Where are they at home, at ease, most playful?</span></div><textarea data-path="flags.dossier.lifePlaces" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.lifeFavePlaces"><div class="f-cap"><label class="f-label">Two favourite types of place</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Present home / ideal home</label></div><textarea data-path="flags.dossier.lifeHome" rows="3"></textarea></div></div><h4 class="grp">Things &amp; Habits</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Material possessions</label><span class="f-hint">What objects matter — or why none do.</span></div><textarea data-path="flags.dossier.lifeThings" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.lifeFaves"><div class="f-cap"><label class="f-label">Two favourite items</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Daily rhythm</label><span class="f-hint">A typical day — or the constants in a chaotic life.</span></div><textarea data-path="flags.dossier.habitsDaily" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Outings</label><span class="f-hint">Alone, with friends, with lovers.</span></div><textarea data-path="flags.dossier.habitsOuting" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.habitsOutingPlaces"><div class="f-cap"><label class="f-label">Two regular destinations</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Relaxation</label><span class="f-hint">How do they recover comfort and control?</span></div><textarea data-path="flags.dossier.habitsRelax" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.habitsAddictions"><div class="f-cap"><label class="f-label">Addictions or compulsions</label><span class="f-hint">One per line, with severity; leave blank if none.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div>
+  </section>
+  <section class="page" data-page="bonds" hidden>
+    <div class="page-head" style="--acc:#e9a3ad"><h3>Bonds · GM only</h3><p>Adult love, partnership, family, private life. Use only what belongs at your table.</p></div>
+    <h4 class="grp">Love &amp; Partnership</h4><div class="grid"><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.bondsLove"><div class="f-cap"><label class="f-label">Falling in love · conditions</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">When in love</label><span class="f-hint">Changed behaviour around their love.</span></div><textarea data-path="flags.dossier.bondsInLove" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">In a relationship</label><span class="f-hint">Habits, appearance, grooming, personality changes.</span></div><textarea data-path="flags.dossier.bondsRelationship" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Marriage</label><span class="f-hint">Do they want it? How would it change them?</span></div><textarea data-path="flags.dossier.bondsMarriage" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Family and children</label><span class="f-hint">Chosen or blood family; how many, if any?</span></div><textarea data-path="flags.dossier.bondsFamily" rows="3"></textarea></div></div><h4 class="grp">Sexuality · Private</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Orientation / sexual preference</label></div><textarea data-path="flags.dossier.bondsOrientation" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Interest and desire</label><span class="f-hint">Distinct from orientation.</span></div><textarea data-path="flags.dossier.bondsDesire" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Strong turn-ons</label><span class="f-hint">Consensual traits or dynamics, if relevant.</span></div><textarea data-path="flags.dossier.bondsTurnons" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Preferred positions · optional</label><span class="f-hint">Include only if suited to your campaign.</span></div><textarea data-path="flags.dossier.bondsPositions" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.bondsPreferences"><div class="f-cap"><label class="f-label">Five intimate preferences</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Sexual secrets · optional</label><span class="f-hint">Private truth, if it matters to the story.</span></div><textarea data-path="flags.dossier.bondsSecrets" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.bondsKinks"><div class="f-cap"><label class="f-label">Kinks · ranked, if any</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div>
+  </section>
+  <section class="page" data-page="roleplay" hidden>
+    <div class="page-head" style="--acc:#89c9e2"><h3>Roleplay Brief</h3><p>A performance brief scannable in seconds while the NPC speaks.</p></div>
+    <h4 class="grp">Portrayal Compass</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">One-line hook</label><span class="f-hint">The sentence that sells the NPC at a glance.</span></div><textarea data-path="flags.dossier.npcHook" rows="3"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Voice in one line</label><span class="f-hint">Pitch, rhythm, signature phrasing.</span></div><input type="text" data-path="flags.dossier.cueVoice" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Signature gesture</label></div><input type="text" data-path="flags.dossier.cueGesture" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Wants right now</label></div><input type="text" data-path="flags.dossier.cueWant" placeholder=""></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Pressure / leverage</label><span class="f-hint">What moves them — and what makes things worse.</span></div><textarea data-path="flags.dossier.cueLeverage" rows="3"></textarea></div></div><h4 class="grp">First Encounter · Good Standing</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">First meeting · good standing · scene direction</label><span class="f-hint">First thing they do and say to friendly strangers.</span></div><textarea data-path="flags.dossier.playGood" rows="3"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Voice · good standing</label><span class="f-hint">Pitch, rhythm, volume, word choice.</span></div><input type="text" data-path="flags.dossier.playGoodVoice" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Manners · good standing</label></div><input type="text" data-path="flags.dossier.playGoodManners" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Filler words · good standing</label><span class="f-hint">Recurring phrases — or “none.”</span></div><input type="text" data-path="flags.dossier.playGoodFillers" placeholder=""></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Body language · good standing</label><span class="f-hint">Hands, posture, movement, eye contact.</span></div><textarea data-path="flags.dossier.playGoodBody" rows="3"></textarea></div></div><h4 class="grp">First Encounter · Bad Standing</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">First meeting · bad standing · scene direction</label><span class="f-hint">First beat under tension or opposition.</span></div><textarea data-path="flags.dossier.playBad" rows="3"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Voice · bad standing</label><span class="f-hint">How stress changes their speech.</span></div><input type="text" data-path="flags.dossier.playBadVoice" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Manners · bad standing</label><span class="f-hint">Which courtesies remain; which vanish?</span></div><input type="text" data-path="flags.dossier.playBadManners" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Filler words · bad standing</label></div><input type="text" data-path="flags.dossier.playBadFillers" placeholder=""></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Body language · bad standing</label><span class="f-hint">Tension, stillness, protective movements.</span></div><textarea data-path="flags.dossier.playBadBody" rows="3"></textarea></div></div><h4 class="grp">Trust &amp; Danger</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">With friends and family</label><span class="f-hint">What do trusted people get to see?</span></div><textarea data-path="flags.dossier.playFriends" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Anger and danger</label><span class="f-hint">Contrast anger, personal danger, danger to loved ones.</span></div><textarea data-path="flags.dossier.playDanger" rows="3"></textarea></div><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.playSummary"><div class="f-cap"><label class="f-label">Roleplay summary · crucial cues</label><span class="f-hint">One cue per line: voice, gesture, aim, fear, boundary, trust trigger.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div>
+  </section>
+  <section class="page" data-page="background" hidden>
+    <div class="page-head" style="--acc:#dfaf82"><h3>Background · GM only</h3><p>The past should explain present behaviour and produce clues.</p></div>
+    <h4 class="grp">History</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Childhood</label><span class="f-hint">Family, home, early comfort or loss, first beliefs.</span></div><textarea data-path="flags.dossier.bgChildhood" rows="6"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Teen years</label><span class="f-hint">Education, first loyalty, formative turning points.</span></div><textarea data-path="flags.dossier.bgTeen" rows="6"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Adulthood / recent history</label><span class="f-hint">Work, bonds, failures, current predicament.</span></div><textarea data-path="flags.dossier.bgNow" rows="6"></textarea></div></div><h4 class="grp">Dangerous Secrets</h4><div class="grid"><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.bgSecrets"><div class="f-cap"><label class="f-label">Dangerous secrets · choose 2–7</label><span class="f-hint">Secret · how it could surface · the harm it would cause.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div><h4 class="grp">Reveal Plan</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Reveal plan</label><span class="f-hint">Which clue leads to which secret, and when?</span></div><textarea data-path="flags.dossier.bgReveal" rows="4"></textarea></div></div>
+  </section>
+  <section class="page" data-page="mechanics" hidden>
+    <div class="page-head" style="--acc:#edaa91"><h3>Mechanics</h3><p>Level, health, damage, motive, combat behaviour, loot, intrusions.</p></div>
+    <h4 class="grp">At a Glance</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Level / target</label><span class="f-hint">Level × 3 gives the default target.</span></div><input type="text" data-path="flags.dossier.statLevel" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Health</label><span class="f-hint">Baseline for this level: 9.</span></div><input type="text" data-path="flags.dossier.statHealth" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Damage inflicted</label><span class="f-hint">Baseline for this level: 3.</span></div><input type="text" data-path="flags.dossier.statDamage" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Motive</label><span class="f-hint">One actionable need.</span></div><input type="text" data-path="flags.dossier.statMotive" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Environment</label><span class="f-hint">Where they are commonly encountered.</span></div><input type="text" data-path="flags.dossier.statEnvironment" placeholder=""></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Movement</label><span class="f-hint">Metres or range categories.</span></div><input type="text" data-path="flags.dossier.statMovement" placeholder=""></div></div><h4 class="grp">Behaviour</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Modifications</label><span class="f-hint">Tasks at different levels; none if unchanged.</span></div><textarea data-path="flags.dossier.statModifications" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Combat</label><span class="f-hint">Tactics, range, armour, retreat threshold.</span></div><textarea data-path="flags.dossier.statCombat" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Interaction</label><span class="f-hint">What works socially; what provokes them?</span></div><textarea data-path="flags.dossier.statInteraction" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Use · deploying this NPC</label><span class="f-hint">Encounter roles.</span></div><textarea data-path="flags.dossier.statUse" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Loot</label><span class="f-hint">Gear, evidence, cyphers — or none.</span></div><textarea data-path="flags.dossier.statLoot" rows="3"></textarea></div></div><h4 class="grp">GM Intrusions</h4><div class="grid"><div class="f f-wide" data-kind="list" data-path="flags.dossierLists.gmIntrusions"><div class="f-cap"><label class="f-label">Possible GM intrusions · five lines</label></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div>
+  </section>
+  <section class="page" data-page="dials" hidden>
+    <div class="page-head" style="--acc:#c6b6ea"><h3>Attribute Dials</h3><p>Eight 1–10 GM-facing dials. 5 is neutral, not a judgment.</p></div>
+    <h4 class="grp"></h4><div class="grid"><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Ego</label><span class="f-hint">1 = yields, accepts insults, avoids credit · 10 = must be right and admired.</span></div><div class="dial" data-path="flags.dossier.attrEgo"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Materialism</label><span class="f-hint">1 = will do anything for money · 10 = places little value on possessions.</span></div><div class="dial" data-path="flags.dossier.attrMaterialism"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Conversation</label><span class="f-hint">1 = easy to approach · 10 = very hard to engage.</span></div><div class="dial" data-path="flags.dossier.attrConversation"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Secrets</label><span class="f-hint">1 = shares confidences · 10 = never divulges them.</span></div><div class="dial" data-path="flags.dossier.attrSecrets"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Aggression</label><span class="f-hint">1 = erupts quickly · 10 = almost impossible to provoke.</span></div><div class="dial" data-path="flags.dossier.attrAggression"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Morality</label><span class="f-hint">1 = willingly harms and exploits · 10 = exceptionally principled.</span></div><div class="dial" data-path="flags.dossier.attrMorality"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Romance</label><span class="f-hint">1 = readily pursues romance · 10 = uninterested in romance.</span></div><div class="dial" data-path="flags.dossier.attrRomance"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div><div class="f" data-kind="dial"><div class="f-cap"><label class="f-label">Bedding</label><span class="f-hint">1 = very open to sexual encounters · 10 = uninterested; not a measure of consent or orientation.</span></div><div class="dial" data-path="flags.dossier.attrBedding"><button type="button" class="pip" data-val="1" aria-label="1"></button><button type="button" class="pip" data-val="2" aria-label="2"></button><button type="button" class="pip" data-val="3" aria-label="3"></button><button type="button" class="pip" data-val="4" aria-label="4"></button><button type="button" class="pip" data-val="5" aria-label="5"></button><button type="button" class="pip" data-val="6" aria-label="6"></button><button type="button" class="pip" data-val="7" aria-label="7"></button><button type="button" class="pip" data-val="8" aria-label="8"></button><button type="button" class="pip" data-val="9" aria-label="9"></button><button type="button" class="pip" data-val="10" aria-label="10"></button><span class="dial-val"></span></div></div></div>
+  </section>
+</section>
+
+<section class="tab" data-tab="equipment">
+  <div class="panel">
+    <h3 class="ribbon">Items <span class="count" id="item-count">0</span></h3>
+    <p class="note">Attacks, armor, ammo, equipment, cyphers, artifacts, oddities, materials and defense abilities. Items are <b>added</b> on import — existing sheet items are never removed. Attacks: set <i>Attack type</i> to drop the attack into the matching COMBAT-tab box.</p>
+    <div id="items"></div>
+    <button type="button" class="btn" id="item-add"><i>＋</i> Add item</button>
+  </div>
+</section>
+
+<section class="tab" data-tab="monster">
+  <div class="pagenav" id="monster-nav"><button type="button" class="chip on" data-page="main" style="--acc:#ff8b9e">Main</button><button type="button" class="chip " data-page="statistics" style="--acc:#ff8b9e">Stats</button><button type="button" class="chip " data-page="combat" style="--acc:#ff7d8c">Combat</button><button type="button" class="chip " data-page="abilities" style="--acc:#ffa0aa">Abilities</button><button type="button" class="chip " data-page="profile" style="--acc:#f4acb5">Profile</button><button type="button" class="chip " data-page="encounter" style="--acc:#ee7489">Encounter</button><button type="button" class="chip " data-page="tracker" style="--acc:#ff97a5">Tracker</button>
+  </div>
+  
+  <section class="page" data-page="main" >
+    <div class="page-head" style="--acc:#ff8b9e"><h3>Main</h3><p>At-a-glance dashboard: core stats, classification, and quick-reference summaries.</p></div>
+    <p class="note">The Main page is a dashboard on the sheet — it renders summaries of the other pages. Fill those; nothing to enter here.</p>
+  </section>
+  <section class="page" data-page="statistics" hidden>
+    <div class="page-head" style="--acc:#ff8b9e"><h3>Statistics</h3><p>Core creature statistics, level overrides, movement and senses.</p></div>
+    <h4 class="grp">At a Glance</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Motive</label><span class="f-hint">What drives this enemy?</span></div><input type="text" data-path="flags.monster.motive" placeholder="Hunger, survival, conquest, duty, revenge…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Environment</label><span class="f-hint">Habitat, terrain, activity times, usual numbers.</span></div><input type="text" data-path="flags.monster.environment" placeholder="Where it lives; encountered singly, in pairs, or in groups…"></div></div><h4 class="grp">Level Overrides</h4><div class="grid"><div class="f"><div class="f-cap"><label class="f-label">Default attack level</label><span class="f-hint">Sets the difficulty of PCs defending. Blank = base level.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.attackLevel"></div><div class="f"><div class="f-cap"><label class="f-label">Default defense level</label><span class="f-hint">Sets the difficulty of PCs attacking. Blank = base level.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.defenseLevel"></div><div class="f"><div class="f-cap"><label class="f-label">Might defense level</label><span class="f-hint">Optional exception for Might-based effects. Blank = default defense.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.mightDefense"></div><div class="f"><div class="f-cap"><label class="f-label">Speed defense level</label><span class="f-hint">Optional exception for Speed-based defenses. Blank = default defense.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.speedDefense"></div><div class="f"><div class="f-cap"><label class="f-label">Intellect defense level</label><span class="f-hint">Optional exception for Intellect-based effects. Blank = default defense.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.intellectDefense"></div><div class="f"><div class="f-cap"><label class="f-label">Initiative level</label><span class="f-hint">Optional exception for initiative tasks. Blank = base level.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.initiativeLevel"></div><div class="f"><div class="f-cap"><label class="f-label">Perception level</label><span class="f-hint">Optional exception for observation tasks. Blank = base level.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.perceptionLevel"></div><div class="f"><div class="f-cap"><label class="f-label">Stealth level</label><span class="f-hint">Optional exception for stealth tasks. Blank = base level.</span></div><input type="number" min="0" max="10" data-kind="number" data-path="flags.monster.stealthLevel"></div></div><h4 class="grp">Modifications &amp; Defenses</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Modifications</label><span class="f-hint">Record every other task-specific level or rule exception.</span></div><textarea data-path="flags.monster.modifications" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Armor exceptions</label><span class="f-hint">When does protection apply or fail?</span></div><textarea data-path="flags.monster.armorNotes" rows="3"></textarea></div></div><h4 class="grp">Movement &amp; Senses</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Movement modes</label><span class="f-hint">Walk, fly, swim, burrow, climb, teleport.</span></div><input type="text" data-path="flags.monster.movementModes" placeholder="Short walking; long flying"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Reach / range</label><span class="f-hint">Default reach; individual attacks have their own ranges.</span></div><input type="text" data-path="flags.monster.attackReach" placeholder="Immediate"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Senses</label><span class="f-hint">Detection ranges and important limitations.</span></div><input type="text" data-path="flags.monster.senses" placeholder="Vision, scent, vibration, psychic awareness…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Languages / communication</label><span class="f-hint">Useful for both monsters and intelligent opponents.</span></div><input type="text" data-path="flags.monster.communications" placeholder="Languages, signals, telepathy, or nonverbal…"></div></div><h4 class="grp">Special Rules</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Special rules / custom statistics</label><span class="f-hint">Unusual, setting-specific mechanics.</span></div><textarea data-path="flags.monster.specialRules" rows="4"></textarea></div></div>
+  </section>
+  <section class="page" data-page="combat" hidden>
+    <div class="page-head" style="--acc:#ff7d8c"><h3>Combat</h3><p>Tactics, attack behaviour, combat priorities and retreat triggers.</p></div>
+    <h4 class="grp">Combat Overview</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Combat</label><span class="f-hint">The standard creature entry: tactics, attacks, special combat rules.</span></div><textarea data-path="flags.monster.combat" rows="5"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Actions / multiattacks</label><span class="f-hint">Record an explicit exception, not an assumed extra turn.</span></div><input type="text" data-path="flags.monster.actionEconomy" placeholder="One action per turn; special multi-target attack…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Preferred targets</label><span class="f-hint">Who does it attack first?</span></div><input type="text" data-path="flags.monster.preferredTargets" placeholder="Isolated prey, spellcasters, wounded enemies…"></div></div><h4 class="grp">Combat Flow</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Opening move</label><span class="f-hint">What it does when conflict begins.</span></div><textarea data-path="flags.monster.opening" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Combat routine</label><span class="f-hint">A short priority list the GM can follow.</span></div><textarea data-path="flags.monster.routine" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Retreat / surrender</label><span class="f-hint">Trigger and behaviour; a GM-facing cue.</span></div><textarea data-path="flags.monster.retreat" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Group tactics</label><span class="f-hint">Coordination, reinforcements, terrain use.</span></div><textarea data-path="flags.monster.groupTactics" rows="3"></textarea></div></div>
+  </section>
+  <section class="page" data-page="abilities" hidden>
+    <div class="page-head" style="--acc:#ffa0aa"><h3>Abilities</h3><p>Powers, resistances, weaknesses, conditions and ongoing effects.</p></div>
+    <h4 class="grp">Powers &amp; Traits</h4><div class="grid"><div class="f f-wide" data-kind="list" data-path="flags.monsterLists.abilities"><div class="f-cap"><label class="f-label">Special abilities</label><span class="f-hint">For each: trigger, action, range, target, level, duration, limit and full effect.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="list" data-path="flags.monsterLists.passive"><div class="f-cap"><label class="f-label">Passive traits</label><span class="f-hint">Always-active capabilities and rules exceptions.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div><h4 class="grp">Protection &amp; Weaknesses</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Immunities</label><span class="f-hint">Specify the exact effect and whether immunity is total.</span></div><textarea data-path="flags.monster.immunities" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Resistances</label><span class="f-hint">Specify reduction or level changes; do not assume half damage.</span></div><textarea data-path="flags.monster.resistances" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Weaknesses / vulnerabilities</label><span class="f-hint">Include an explicit mechanical effect and how PCs can discover it.</span></div><textarea data-path="flags.monster.weaknesses" rows="3"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Regeneration / healing</label><span class="f-hint">Amount, timing, limits, and prevention.</span></div><input type="text" data-path="flags.monster.regeneration" placeholder="Recovers… health each round unless…"></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Poison / disease / ongoing damage</label><span class="f-hint">Defense stat and level, onset, damage, repeat interval, duration, cure.</span></div><textarea data-path="flags.monster.ongoingDamage" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Conditions inflicted</label><span class="f-hint">Mechanical effects and how they end.</span></div><textarea data-path="flags.monster.conditionsInflicted" rows="3"></textarea></div></div><h4 class="grp">Boss &amp; Phase Mechanics</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Phases / transformations</label><span class="f-hint">Optional. State trigger and stat changes.</span></div><textarea data-path="flags.monster.phases" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Special encounter actions</label><span class="f-hint">Optional house rules only; timing, limits and counterplay.</span></div><textarea data-path="flags.monster.bossActions" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Limited resources / charges</label><span class="f-hint">Optional counters, cooldowns, ammunition.</span></div><textarea data-path="flags.monster.resources" rows="3"></textarea></div></div>
+  </section>
+  <section class="page" data-page="profile" hidden>
+    <div class="page-head" style="--acc:#f4acb5"><h3>Profile</h3><p>Description, classification, behaviour and ecology.</p></div>
+    <h4 class="grp">Description &amp; Classification</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Tags / keywords</label><span class="f-hint">Comma-separated; one or two words each.</span></div><input type="text" data-path="flags.monster.tags" placeholder="undead, fire, swarm, ancient…"></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">One-line hook</label><span class="f-hint">A single sentence that sells this creature at the table.</span></div><textarea data-path="flags.monster.hook" rows="2"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Description</label><span class="f-hint">The standard first-impression creature description.</span></div><textarea data-path="flags.monster.description" rows="5"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Appearance summary</label><span class="f-hint">Vivid 2–4 sentence impression for quick reference.</span></div><textarea data-path="flags.monster.appearanceShort" rows="3"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Species / creature kind</label></div><input type="text" data-path="flags.monster.species" placeholder="Beast, humanoid, undead, construct, spirit, alien…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Encounter role</label><span class="f-hint">Descriptive label only; not an official statistic.</span></div><input type="text" data-path="flags.monster.role" placeholder="Skirmisher, brute, ambusher, controller, leader…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Size / scale</label></div><input type="text" data-path="flags.monster.size" placeholder="Tiny, human-sized, enormous; height or length…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Faction / allegiance</label></div><input type="text" data-path="flags.monster.faction" placeholder="Pack, cult, army, corporation, solitary…"></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Signs of its presence</label><span class="f-hint">Clues PCs can notice before meeting it.</span></div><textarea data-path="flags.monster.signs" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Physiology / nature</label><span class="f-hint">Useful physical facts without PC anatomy fields.</span></div><textarea data-path="flags.monster.physiology" rows="3"></textarea></div></div><h4 class="grp">Behaviour &amp; Ecology</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Behavior</label><span class="f-hint">Temperament, intelligence and decision-making.</span></div><textarea data-path="flags.monster.behavior" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Ecology / habits</label><span class="f-hint">Food, shelter, territory, life cycle and relationships.</span></div><textarea data-path="flags.monster.ecology" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Interaction</label><span class="f-hint">The standard entry: how to deal with it outside combat.</span></div><textarea data-path="flags.monster.interaction" rows="4"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Leverage / appeasement</label><span class="f-hint">What can stop it without a fight?</span></div><textarea data-path="flags.monster.leverage" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Portrayal cues</label><span class="f-hint">GM-facing sound, motion and speech cues.</span></div><textarea data-path="flags.monster.portrayal" rows="3"></textarea></div></div>
+  </section>
+  <section class="page" data-page="encounter" hidden>
+    <div class="page-head" style="--acc:#ee7489"><h3>Encounter</h3><p>Use at the table, setup, intrusions, loot and GM-only secrets.</p></div>
+    <h4 class="grp">Use &amp; Setup</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Use</label><span class="f-hint">The standard entry: adventure hooks and reasons to encounter this foe.</span></div><textarea data-path="flags.monster.use" rows="4"></textarea></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Number appearing</label><span class="f-hint">Descriptive encounter choice.</span></div><input type="text" data-path="flags.monster.numberAppearing" placeholder="Single; pair; 1d6; a pack…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Encounter location</label></div><input type="text" data-path="flags.monster.location" placeholder="Lair, ruins, city street, laboratory…"></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Terrain / hazards</label><span class="f-hint">Cover, obstacles, environmental danger and escape routes.</span></div><textarea data-path="flags.monster.terrain" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Allies / reinforcements</label><span class="f-hint">What brings assistance and how quickly?</span></div><textarea data-path="flags.monster.allies" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Enemy objectives</label><span class="f-hint">What does victory mean besides killing the PCs?</span></div><textarea data-path="flags.monster.objectives" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Counterplay / discovery</label><span class="f-hint">Clues to tactics, vulnerabilities and noncombat solutions.</span></div><textarea data-path="flags.monster.counterplay" rows="3"></textarea></div></div><h4 class="grp">GM Intrusion</h4><div class="grid"><div class="f f-wide" data-kind="list" data-path="flags.monsterLists.intrusions"><div class="f-cap"><label class="f-label">GM intrusion ideas</label><span class="f-hint">One complication per item; add any affected defense level and precise effect.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div></div><h4 class="grp">Loot &amp; Consequences</h4><div class="grid"><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Loot</label><span class="f-hint">The standard creature entry: carried items or valuables.</span></div><textarea data-path="flags.monster.loot" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Cyphers</label><span class="f-hint">Names, levels, effects or a reference. Leave blank if none.</span></div><textarea data-path="flags.monster.cyphers" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Artifacts / oddities</label><span class="f-hint">Include artifact level and depletion if relevant.</span></div><textarea data-path="flags.monster.artifacts" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Aftermath</label><span class="f-hint">Consequences of defeat, escape, capture or negotiation.</span></div><textarea data-path="flags.monster.aftermath" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">GM-only secrets</label><span class="f-hint">Hidden origin, true allegiance, concealed weakness…</span></div><textarea data-path="flags.monster.secrets" rows="3"></textarea></div></div>
+  </section>
+  <section class="page" data-page="tracker" hidden>
+    <div class="page-head" style="--acc:#ff97a5"><h3>Tracker</h3><p>Session state, active effects, resources and source attribution.</p></div>
+    <h4 class="grp">Encounter State</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Current condition</label></div><input type="text" data-path="flags.monster.condition" placeholder="Healthy, wounded, subdued, dead, fleeing…"></div><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Round / turn</label></div><input type="text" data-path="flags.monster.round" placeholder="Encounter round or initiative position…"></div></div><h4 class="grp">Effects &amp; Resources</h4><div class="grid"><div class="f f-wide" data-kind="list" data-path="flags.monsterLists.activeEffects"><div class="f-cap"><label class="f-label">Active effects</label><span class="f-hint">Source · mechanical effect · remaining duration · end trigger.</span></div><ul class="list"></ul><div class="list-add"><input type="text" placeholder="Add entry — Enter to add"><button type="button" class="btn-mini" data-add>Add</button></div></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Resource tracker</label><span class="f-hint">Spent uses, ammunition and ability availability.</span></div><textarea data-path="flags.monster.resourceTracker" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Session notes</label><span class="f-hint">Anything that changed during play.</span></div><textarea data-path="flags.monster.sessionNotes" rows="3"></textarea></div><div class="f f-wide" data-kind="text"><div class="f-cap"><label class="f-label">Notes</label><span class="f-hint">Freeform GM notes — impressions, rulings, adaptations.</span></div><textarea data-path="flags.monster.notes" rows="4"></textarea></div></div><h4 class="grp">Source</h4><div class="grid"><div class="f" data-kind="text"><div class="f-cap"><label class="f-label">Source / attribution</label><span class="f-hint">Book, page, URL or original creation.</span></div><input type="text" data-path="flags.monster.source" placeholder="Original creature; book and page; reference…"></div></div>
+  </section>
+  <div class="panel">
+    <h3 class="ribbon">Attack profiles</h3>
+    <p class="note">JSON array of attack-profile objects (keys: name, level, damage, range, defense, pool, type, targets, armor, limit, effect). Stored verbatim for the sheet's MONSTER attack cards.</p>
+    <textarea id="monster-attacks" rows="4" placeholder='[{"name":"Claw","level":"5","damage":"6","range":"immediate"}]'></textarea>
+  </div>
+</section>
+
+<section class="tab" data-tab="export">
+  <div class="panel">
+    <h3 class="ribbon">Export</h3>
+    <p class="note">The exported file conforms to the <b>CYPHER NPC Elegance</b> import format (v1.2.76+). In Foundry, open the NPC sheet → <b>Settings → Import .npc.json</b>. Empty fields are omitted from the file, and empty fields in a file are skipped on import — a partial file never wipes sheet data.</p>
+    <div class="stat" id="export-summary"></div>
+    <div class="btnrow">
+      <button type="button" class="btn gold" id="btn-export"><i>⤓</i> Export .npc.json</button>
+      <button type="button" class="btn" id="btn-refresh"><i>⟳</i> Refresh preview</button>
+    </div>
+    <textarea id="json-preview" rows="18" spellcheck="false"></textarea>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btn-copy"><i>⧉</i> Copy JSON</button>
+      <button type="button" class="btn" id="btn-save-state"><i>⤓</i> Save state</button>
+      <button type="button" class="btn" id="btn-load-state"><i>⤒</i> Load state</button>
+      <button type="button" class="btn danger" id="btn-clear"><i>✕</i> Clear all</button>
+      <input type="file" id="state-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  "use strict";
+  const STORE = "cypher-npc-creator-v1";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+
+  const fresh = () => ({
+    v: 1, name: "", img: "", npcType: "normal",
+    system: { level: null, health: { value: null, max: null }, damage: null, armor: null, initiativeBonus: null, notes: "" },
+    flags: { movement: "", size: "", role: "", tactics: "", behaviour: "", personality: "", mannerisms: "", secrets: "",
+      assets: "", portrait: { fit: "", orientation: "", align: "", width: null },
+      dossier: {}, dossierLists: {}, monster: {}, monsterLists: {}, monsterAttacks: "" },
+    items: []
+  });
+
+  let state = fresh();
+  try { const saved = JSON.parse(localStorage.getItem(STORE)); if (saved && saved.v === 1) state = saved; } catch {}
+
+  /* ---------- path helpers ---------- */
+  const get = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), state);
+  const set = (path, val) => {
+    const ks = path.split("."); let o = state;
+    for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== "object") o[ks[i]] = /\d/.test(ks[i + 1]) ? [] : {}; o = o[ks[i]]; }
+    o[ks[ks.length - 1]] = val;
+  };
+
+  let saveT;
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(STORE, JSON.stringify(state)), 250); };
+  const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2200); };
+
+  /* ---------- hydrate bound inputs from state ---------- */
+  function hydrate() {
+    $$("[data-path]").forEach((el) => {
+      if (el.classList.contains("pip")) return;
+      const kind = el.closest("[data-kind]")?.dataset.kind;
+      if (kind === "dial" || kind === "list" || kind === "npcType") return;
+      const v = get(el.dataset.path);
+      el.value = v == null ? "" : v;
+    });
+    $$("[data-kind=npcType] .seg").forEach(() => {});
+    $$("[data-kind=npcType]").forEach((w) => {
+      $$("button", w).forEach((b) => b.classList.toggle("on", b.dataset.val === state.npcType));
+    });
+    $$(".dial").forEach((d) => renderDial(d));
+    $$("[data-kind=list]").forEach((w) => renderList(w));
+    $("#monster-attacks").value = state.flags.monsterAttacks || "";
+    renderItems(); updateSummary();
+  }
+
+  /* ---------- dials ---------- */
+  function renderDial(d) {
+    const v = get(d.dataset.path);
+    $$(".pip", d).forEach((p) => p.classList.toggle("on", v != null && +p.dataset.val <= v));
+    $(".dial-val", d).textContent = v == null ? "—" : v;
+  }
+  document.addEventListener("click", (e) => {
+    const pip = e.target.closest(".pip");
+    if (pip) {
+      const d = pip.closest(".dial");
+      const cur = get(d.dataset.path), val = +pip.dataset.val;
+      set(d.dataset.path, cur === val ? null : val);
+      renderDial(d); save(); updateSummary(); return;
+    }
+    const seg = e.target.closest(".seg button");
+    if (seg) {
+      const wrap = seg.closest("[data-kind=npcType]");
+      if (wrap) { state.npcType = seg.dataset.val; $$("button", wrap).forEach((b) => b.classList.toggle("on", b === seg)); save(); updateSummary(); }
+      return;
+    }
+    const add = e.target.closest("[data-add]");
+    if (add) {
+      const w = add.closest("[data-kind=list]"), inp = $("input", w);
+      const v = inp.value.trim(); if (!v) return;
+      const arr = get(w.dataset.path) || []; arr.push(v); set(w.dataset.path, arr); inp.value = "";
+      renderList(w); save(); updateSummary(); return;
+    }
+    const rm = e.target.closest("[data-rm]");
+    if (rm) {
+      const w = rm.closest("[data-kind=list]"); const arr = get(w.dataset.path) || [];
+      arr.splice(+rm.dataset.rm, 1); set(w.dataset.path, arr);
+      renderList(w); save(); updateSummary();
+    }
+  });
+
+  function renderList(w) {
+    const arr = get(w.dataset.path) || [];
+    $(".list", w).innerHTML = arr.map((x, i) => '<li><span></span><button type="button" data-rm="' + i + '" aria-label="remove">✕</button></li>').join("");
+    $$(".list li span", w).forEach((s, i) => s.textContent = arr[i]);
+  }
+
+  /* ---------- generic input binding ---------- */
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.id === "monster-attacks") { state.flags.monsterAttacks = el.value; save(); updateSummary(); return; }
+    if (el.id === "json-preview") return;
+    if (el.dataset.item != null) { itemInput(el); return; }
+    if (!el.dataset.path) return;
+    const kind = el.closest("[data-kind]")?.dataset.kind;
+    const v = el.value;
+    set(el.dataset.path, kind === "number" ? (v === "" ? null : +v) : v);
+    save(); updateSummary();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.closest(".list-add")) { e.preventDefault(); $("[data-add]", e.target.closest(".list-add")).click(); }
+  });
+
+  /* ---------- tabs ---------- */
+  function switchTab(id) {
+    $$("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id));
+    $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === id));
+    if (id === "export") refreshPreview();
+  }
+  document.addEventListener("click", (e) => {
+    const tb = e.target.closest("nav.tabs button"); if (tb) switchTab(tb.dataset.tab);
+    const chip = e.target.closest(".pagenav .chip");
+    if (chip) {
+      const nav = chip.closest(".pagenav");
+      $$(".chip", nav).forEach((c) => c.classList.toggle("on", c === chip));
+      const scope = nav.parentElement;
+      $$(".page", scope).forEach((p) => p.hidden = p.dataset.page !== chip.dataset.page);
+    }
+  });
+
+  /* ---------- items ---------- */
+  const ITEM_TYPES = ["attack", "armor", "ammo", "equipment", "cypher", "artifact", "oddity", "material", "ability"];
+  function renderItems() {
+    const host = $("#items");
+    host.innerHTML = "";
+    state.items.forEach((it, i) => host.appendChild(itemRow(it, i)));
+    $("#item-count").textContent = state.items.length;
+  }
+  function itemRow(it, i) {
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML =
+      '<div class="f"><label class="f-label">Type</label><select data-item="' + i + '" data-k="type">' +
+        ITEM_TYPES.map((t) => '<option' + (it.type === t ? " selected" : "") + ">" + t + "</option>").join("") + "</select></div>" +
+      '<div class="f"><label class="f-label">Name</label><input type="text" data-item="' + i + '" data-k="name" value=""></div>' +
+      '<div class="f"><label class="f-label">Image</label><input type="text" data-item="' + i + '" data-k="img" value="" placeholder="optional"></div>' +
+      '<div class="f"><label class="f-label">Attack type</label><select data-item="' + i + '" data-k="attackType">' +
+        ["", "primary", "secondary", "defense"].map((t) => '<option value="' + t + '"' + ((it.attackType || "") === t ? " selected" : "") + ">" + (t || "—") + "</option>").join("") + "</select></div>" +
+      '<div class="f"><label class="f-label">Level</label><input type="number" data-item="' + i + '" data-k="level" value=""></div>' +
+      '<div class="f"><label class="f-label">Damage</label><input type="number" data-item="' + i + '" data-k="damage" value=""></div>' +
+      '<div class="f"><label class="f-label">Range</label><input type="text" data-item="' + i + '" data-k="range" value=""></div>' +
+      '<div class="f"><label class="f-label">Armor</label><input type="number" data-item="' + i + '" data-k="armorValue" value=""></div>' +
+      '<button type="button" class="del" data-del="' + i + '" aria-label="delete item">✕</button>';
+    $$("input", row).forEach((inp) => { const v = it[inp.dataset.k]; inp.value = v == null ? "" : v; });
+    row.querySelector("[data-del]").addEventListener("click", () => { state.items.splice(i, 1); renderItems(); save(); updateSummary(); });
+    return row;
+  }
+  function itemInput(el) {
+    const i = +el.dataset.item, k = el.dataset.k;
+    if (!state.items[i]) return;
+    state.items[i][k] = el.type === "number" ? (el.value === "" ? null : +el.value) : el.value;
+    save(); updateSummary();
+  }
+  $("#item-add").addEventListener("click", () => { state.items.push({ type: "attack", name: "", img: "", attackType: "", level: null, damage: null, range: "", armorValue: null }); renderItems(); save(); updateSummary(); });
+
+  /* ---------- export ---------- */
+  const clean = (s) => (typeof s === "string" ? s.trim() : s);
+  function buildExport() {
+    const out = { app: "cypher-npc-elegance", format: 1 };
+    if (clean(state.name)) out.name = state.name.trim();
+    if (clean(state.img)) out.img = state.img.trim();
+    out.npcType = state.npcType === "monster" ? "monster" : "normal";
+    const sys = {};
+    for (const k of ["level", "damage", "armor", "initiativeBonus"]) if (state.system[k] != null) sys[k] = state.system[k];
+    if (state.system.health.value != null || state.system.health.max != null) sys.health = {};
+    if (state.system.health.value != null) sys.health.value = state.system.health.value;
+    if (state.system.health.max != null) sys.health.max = state.system.health.max;
+    if (clean(state.system.notes)) sys.notes = state.system.notes;
+    out.system = sys;
+    const fl = {};
+    for (const k of ["movement", "size", "role", "tactics", "behaviour", "personality", "mannerisms", "secrets", "assets"]) if (clean(state.flags[k])) fl[k] = state.flags[k];
+    const portrait = {};
+    for (const k of ["fit", "orientation", "align"]) if (clean(state.flags.portrait[k])) portrait[k] = state.flags.portrait[k];
+    if (state.flags.portrait.width != null) portrait.width = state.flags.portrait.width;
+    if (Object.keys(portrait).length) fl.portrait = portrait;
+    const scal = (ns) => { const o = {}; for (const [k, v] of Object.entries(state.flags[ns] || {})) if (v != null && (typeof v !== "string" || v.trim())) o[k] = v; return o; };
+    const dossier = scal("dossier"); if (Object.keys(dossier).length) fl.dossier = dossier;
+    const monster = scal("monster"); if (Object.keys(monster).length) fl.monster = monster;
+    for (const ns of ["dossierLists", "monsterLists"]) {
+      const o = {};
+      for (const [k, v] of Object.entries(state.flags[ns] || {})) if (Array.isArray(v) && v.length) o[k] = v;
+      if (Object.keys(o).length) fl[ns] = o;
+    }
+    if (clean(state.flags.monsterAttacks)) {
+      try { const a = JSON.parse(state.flags.monsterAttacks); if (Array.isArray(a) && a.length) fl.monsterAttacks = JSON.stringify(a); } catch {}
+    }
+    out.flags = fl;
+    out.items = state.items.filter((it) => clean(it.name)).map((it) => {
+      const row = { type: it.type, name: it.name.trim() };
+      if (clean(it.img)) row.img = it.img.trim();
+      if (it.attackType) row.attackType = it.attackType;
+      const sys2 = {};
+      if (it.level != null) sys2.level = it.level;
+      if (it.damage != null) sys2.damage = it.damage;
+      if (clean(it.range)) sys2.range = it.range;
+      if (it.armorValue != null) sys2.armorValue = it.armorValue;
+      if (Object.keys(sys2).length) row.system = sys2;
+      return row;
+    });
+    return out;
+  }
+
+  function stats() {
+    const e = buildExport();
+    const scalars = Object.keys(e.flags.dossier || {}).length + Object.keys(e.flags.monster || {}).length;
+    const lists = Object.keys(e.flags.dossierLists || {}).length + Object.keys(e.flags.monsterLists || {}).length;
+    return { e, scalars, lists };
+  }
+  function updateSummary() {
+    const { e, scalars, lists } = stats();
+    $("#export-summary").innerHTML =
+      "<span>Name <b>" + (e.name || "—") + "</b></span><span>Type <b>" + e.npcType + "</b></span>" +
+      "<span>Quick fields <b>" + (Object.keys(e.flags).length - (e.flags.dossier ? 1 : 0) - (e.flags.monster ? 1 : 0) - (e.flags.dossierLists ? 1 : 0) - (e.flags.monsterLists ? 1 : 0) - (e.flags.portrait ? 1 : 0)) + "</b></span>" +
+      "<span>Dossier / monster fields <b>" + scalars + "</b></span><span>Lists <b>" + lists + "</b></span><span>Items <b>" + e.items.length + "</b></span>";
+  }
+  function refreshPreview() { $("#json-preview").value = JSON.stringify(buildExport(), null, 2); updateSummary(); }
+
+  const slug = () => (state.name || "npc").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "npc";
+  $("#btn-export").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(buildExport(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = slug() + ".npc.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Exported " + a.download);
+  });
+  $("#btn-refresh").addEventListener("click", () => { refreshPreview(); toast("Preview refreshed"); });
+  $("#btn-copy").addEventListener("click", async () => { refreshPreview(); await navigator.clipboard.writeText($("#json-preview").value); toast("JSON copied"); });
+  $("#btn-save-state").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = slug() + ".state.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  $("#btn-load-state").addEventListener("click", () => $("#state-file").click());
+  $("#state-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { const d = JSON.parse(await f.text()); if (d && d.v === 1) { state = d; save(); hydrate(); toast("State loaded"); } else toast("Not a creator state file"); } catch { toast("Invalid JSON"); }
+  });
+  $("#btn-clear").addEventListener("click", () => {
+    if (!confirm("Clear every field, list, dial and item?")) return;
+    state = fresh(); save(); hydrate(); $("#json-preview").value = ""; toast("Cleared");
+  });
+
+  hydrate();
+})();
+</script>
+</body>
+</html>

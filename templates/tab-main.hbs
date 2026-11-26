@@ -1,4 +1,5 @@
-{{!-- MAIN tab: portrait (35%), system box, basic info, roleplay traits. --}}
+{{!-- MAIN tab: portrait (35%), system box, name, and an at-a-glance strip
+      of the important info from the rest of the sheet (vitals + attacks). --}}
 <section class="tab cne-tab-main {{tab.cssClass}}" data-group="primary" data-tab="main">
   <div class="cne-main-grid">
 
@@ -52,97 +53,104 @@
         </div>
       </fieldset>
 
-      {{!-- BASIC INFO --}}
+      {{#if isMonster}}
+
+      {{!-- VITALS (mirrors the Combat tab) --}}
       <fieldset class="cne-panel">
-        <legend class="cne-ribbon">{{localize "CNE.Main.BasicInfo"}}</legend>
-        <div class="cne-grid-2">
-          <div class="cne-field cne-span-2">
-            <label class="cne-label" for="cne-role-{{actor.id}}">{{localize "CNE.Main.Role"}}</label>
-            <input id="cne-role-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.role" value="{{flags.role}}"
-                   placeholder="{{localize 'CNE.Main.RolePlaceholder'}}">
+        <legend class="cne-ribbon">{{localize "CNE.Combat.Vitals"}}</legend>
+        <div class="cne-vitals">
+          <div class="cne-health-box">
+            <label class="cne-label" for="cne-m-health-{{actor.id}}">{{localize "CNE.Combat.Health"}}</label>
+            <div class="cne-health-controls">
+              {{#if editable}}
+              <button type="button" class="cne-icon-btn" data-action="adjustHealth" data-delta="-1"
+                      data-tooltip="CNE.Combat.DecreaseHealth" aria-label="{{localize 'CNE.Combat.DecreaseHealth'}}">
+                <i class="fa-solid fa-minus" inert></i>
+              </button>
+              {{/if}}
+              <input id="cne-m-health-{{actor.id}}" class="cne-input cne-health-value" type="number"
+                     name="system.pools.health.value" value="{{system.pools.health.value}}" min="0" step="1">
+              <span class="cne-health-sep">/</span>
+              <input class="cne-input cne-health-max" type="number"
+                     name="system.pools.health.max" value="{{system.pools.health.max}}" min="0" step="1"
+                     aria-label="{{localize 'CNE.Combat.Health'}} max">
+              {{#if editable}}
+              <button type="button" class="cne-icon-btn" data-action="adjustHealth" data-delta="1"
+                      data-tooltip="CNE.Combat.IncreaseHealth" aria-label="{{localize 'CNE.Combat.IncreaseHealth'}}">
+                <i class="fa-solid fa-plus" inert></i>
+              </button>
+              <button type="button" class="cne-icon-btn" data-action="resetHealth"
+                      data-tooltip="CNE.Combat.ResetHealth" aria-label="{{localize 'CNE.Combat.ResetHealth'}}">
+                <i class="fa-solid fa-rotate" inert></i>
+              </button>
+              {{/if}}
+            </div>
           </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-gender-{{actor.id}}">{{localize "CNE.Main.Gender"}}</label>
-            <select id="cne-gender-{{actor.id}}" class="cne-input" name="flags.cypher-npc-elegance.gender">
-              {{selectOptions genderChoices selected=flags.gender}}
-            </select>
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-age-{{actor.id}}">{{localize "CNE.Main.Age"}}</label>
-            <input id="cne-age-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.age" value="{{flags.age}}">
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-weight-{{actor.id}}">{{localize "CNE.Main.Weight"}}</label>
-            <input id="cne-weight-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.weight" value="{{flags.weight}}">
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-height-{{actor.id}}">{{localize "CNE.Main.Height"}}</label>
-            <input id="cne-height-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.height" value="{{flags.height}}">
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-skin-{{actor.id}}">{{localize "CNE.Main.SkinColor"}}</label>
-            <input id="cne-skin-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.skinColor" value="{{flags.skinColor}}">
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-hair-{{actor.id}}">{{localize "CNE.Main.HairColor"}}</label>
-            <input id="cne-hair-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.hairColor" value="{{flags.hairColor}}">
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-eyes-{{actor.id}}">{{localize "CNE.Main.EyeColor"}}</label>
-            <input id="cne-eyes-{{actor.id}}" class="cne-input" type="text"
-                   name="flags.cypher-npc-elegance.eyeColor" value="{{flags.eyeColor}}">
-          </div>
-          <div class="cne-field">
-            <label class="cne-label" for="cne-body-{{actor.id}}">{{localize "CNE.Main.BodyType"}}</label>
-            <select id="cne-body-{{actor.id}}" class="cne-input" name="flags.cypher-npc-elegance.bodyType">
-              {{selectOptions bodyTypeChoices selected=flags.bodyType}}
-            </select>
+          <div class="cne-grid-2">
+            <div class="cne-field">
+              <label class="cne-label" for="cne-m-damage-{{actor.id}}">{{localize "CNE.Combat.Damage"}}</label>
+              <input id="cne-m-damage-{{actor.id}}" class="cne-input" type="number"
+                     name="system.combat.damage" value="{{system.combat.damage}}" min="0" step="1">
+            </div>
+            <div class="cne-field">
+              <label class="cne-label" for="cne-m-armor-{{actor.id}}">{{localize "CNE.Combat.Armor"}}</label>
+              <input id="cne-m-armor-{{actor.id}}" class="cne-input" type="number"
+                     name="system.combat.armor" value="{{system.combat.armor}}" min="0" step="1">
+            </div>
           </div>
         </div>
       </fieldset>
 
-      {{!-- ROLEPLAY --}}
+      {{!-- ATTACKS AT A GLANCE (click posts the attack card to chat) --}}
       <fieldset class="cne-panel">
-        <legend class="cne-ribbon">{{localize "CNE.Main.Roleplay"}}</legend>
-        <div class="cne-journal-grid {{#unless roleplayJournals.length}}cne-journal-empty{{/unless}}"
-             data-drop-zone="roleplay">
-          {{#if editable}}
-          <div class="cne-journal-drop-hint">
-            <i class="fa-solid fa-book-open"></i>
-            <span>{{localize "CNE.Main.DropJournalHint"}}</span>
-          </div>
-          {{/if}}
-          {{#each roleplayJournals}}
-          <div class="cne-journal-item" data-journal-index="{{@index}}" data-journal-uuid="{{uuid}}">
-            <div class="cne-journal-card">
-              <img class="cne-journal-img" src="{{img}}" alt="{{name}}">
-              <span class="cne-journal-name">{{name}}</span>
-            </div>
-            {{#if @root.editable}}
-            <button type="button" class="cne-icon-btn cne-danger cne-journal-delete"
-                    data-action="journalDelete"
-                    data-tooltip="CNE.Journals.DeleteTitle"
-                    aria-label="{{localize 'CNE.Journals.DeleteTitle'}}">
-              <i class="fa-solid fa-times" inert></i>
+        <legend class="cne-ribbon">{{localize "CNE.Main.Attacks"}}</legend>
+        {{#if mainAttacks.length}}
+        <ul class="cne-quick-attacks">
+          {{#each mainAttacks}}
+          <li>
+            <button type="button" class="cne-quick-attack" data-action="itemChat" data-item-id="{{id}}"
+                    data-tooltip="CNE.Items.Chat" aria-label="{{localize 'CNE.Items.Chat'}}: {{name}}">
+              <img class="cne-qa-img" src="{{img}}" alt="">
+              <span class="cne-qa-name">{{name}}</span>
+              {{#if attackStats}}
+              <span class="cne-qa-stat" title="{{localize 'CNE.Combat.AttackLevel'}}">
+                <i class="fa-solid fa-layer-group" inert></i>{{attackStats.level}}
+              </span>
+              {{#if attackStats.damage}}
+              <span class="cne-qa-stat" title="{{localize 'CNE.Combat.AttackDamage'}}">
+                <i class="fa-solid fa-heart-crack" inert></i>{{attackStats.damage}}
+              </span>
+              {{/if}}
+              {{/if}}
             </button>
-            {{/if}}
-            <div class="cne-journal-tooltip">
-              <div class="cne-journal-tooltip-header">
-                <img src="{{img}}" alt="">
-                <span class="cne-journal-tooltip-name">{{name}}</span>
-              </div>
-              <div class="cne-journal-tooltip-content">{{enrichedContent}}</div>
-            </div>
-          </div>
+          </li>
           {{/each}}
-        </div>
+        </ul>
+        {{else}}
+        <p class="cne-empty">{{localize "CNE.Main.NoAttacks"}}</p>
+        {{/if}}
       </fieldset>
+
+      {{else}}
+
+      {{!-- ROLEPLAY SUMMARY — crucial cues from the Persona dossier --}}
+      <fieldset class="cne-panel">
+        <legend class="cne-ribbon">{{localize "CNE.Main.RoleplaySummary"}}</legend>
+        {{#if roleplayCues.length}}
+        <ul class="cne-cues">
+          {{#each roleplayCues}}
+          <li class="cne-cue">
+            <span class="cne-cue-label">{{label}}</span>
+            <span class="cne-cue-value">{{value}}</span>
+          </li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <p class="cne-empty">{{localize "CNE.Main.RoleplayEmpty"}}</p>
+        {{/if}}
+      </fieldset>
+
+      {{/if}}
 
       {{/unless}}
     </div>

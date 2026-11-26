@@ -203,6 +203,11 @@
   }
   .cypher-npc-elegance .window-content > .tab::-webkit-scrollbar-thumb:hover { background: var(--cne-blue); }
 
+  /* PERSONA tab — every field auto-grows, so the vertical slider is hidden
+   * on the tab and all dossier pages; the sheet still scrolls by wheel. */
+  .cypher-npc-elegance .cne-tab-persona { scrollbar-width: none; }
+  .cypher-npc-elegance .cne-tab-persona::-webkit-scrollbar { display: none; }
+
   .cypher-npc-elegance .cne-column {
     display: flex;
     flex-direction: column;
@@ -337,7 +342,8 @@
   }
 
   .cypher-npc-elegance .cne-textarea {
-    resize: vertical;
+    resize: none;
+    overflow: hidden;
     min-height: 60px;
   }
 
@@ -397,6 +403,17 @@
 
   .cypher-npc-elegance .cne-btn.cne-portrait-change { margin-top: 10px; }
 
+  /* Settings tab — Import / Export panel */
+  .cypher-npc-elegance .cne-transfer-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .cypher-npc-elegance .cne-btn.cne-transfer-btn {
+    margin-top: 2px;
+  }
+
   .cypher-npc-elegance .cne-icon-btn {
     display: inline-flex;
     align-items: center;
@@ -431,8 +448,9 @@
   .cypher-npc-elegance .cne-main-grid {
     display: flex;
     gap: 14px;
-    align-items: stretch;
+    align-items: flex-start;
     min-height: 100%;
+    height: 100%; /* fixed to the tab's visible area — content below scrolls */
   }
 
   /* Portrait: default 35% of the left side, adjustable via Settings. */
@@ -440,6 +458,11 @@
     position: relative;
     flex: 0 0 var(--cne-portrait-w, 35%);
     min-width: 150px;
+    /* Height of the window, not of the column: 100% of the main grid, so a
+     * tall roleplay column scrolls past instead of stretching the frame.
+     * aspect-ratio only covers the pre-layout paint. */
+    height: 100%;
+    aspect-ratio: 1;
     margin: 0;
     border: 2px solid var(--cne-gold);
     outline: 1px solid color-mix(in srgb, var(--cne-blue-bright) 45%, transparent);
@@ -767,6 +790,19 @@
     color: var(--cne-gold-bright);
   }
 
+  /* Special Attacks space — amber theme (CCI "Special Attack" type) */
+  .cypher-npc-elegance .cne-special-section .cne-section-header {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.22) 0%, color-mix(in srgb, rgba(251, 191, 36, 0.22) 40%, transparent) 60%, transparent 100%);
+  }
+
+  .cypher-npc-elegance .cne-special-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #fbbf24;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+  }
+
   .cypher-npc-elegance .cne-count {
     flex: 0 0 auto;
     min-width: 20px;
@@ -805,6 +841,15 @@
   .cypher-npc-elegance .cne-item:hover {
     background: color-mix(in srgb, var(--cne-blue-deep) 45%, transparent);
     border-left-color: var(--cne-gold);
+  }
+
+  /* Listed items are clickable — a click opens the item card (sheet). */
+  .cypher-npc-elegance .cne-item[data-item-id] {
+    cursor: pointer;
+  }
+
+  .cypher-npc-elegance .cne-item[data-item-id]:hover .cne-item-name {
+    color: var(--cne-gold);
   }
 
   .cypher-npc-elegance .cne-item-img {
@@ -1055,10 +1100,26 @@
   /*  INFO tab / editors                                                 */
   /* ------------------------------------------------------------------ */
 
-  .cypher-npc-elegance .cne-panel-editor prose-mirror,
-  .cypher-npc-elegance .cne-enriched {
+  /* Info tab: single panel stretches to bottom of the sheet */
+  .cypher-npc-elegance .cne-tab-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .cypher-npc-elegance .cne-tab-info .cne-panel-editor {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .cypher-npc-elegance .cne-tab-info .cne-panel-editor prose-mirror,
+  .cypher-npc-elegance .cne-tab-info .cne-panel-editor .cne-enriched {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
     min-height: 180px;
-    display: block;
     background: color-mix(in srgb, var(--cne-bg-deep) 60%, transparent);
     border: 1px solid color-mix(in srgb, var(--cne-blue) 35%, transparent);
     border-radius: 4px;
@@ -1066,20 +1127,46 @@
     color: var(--cne-text);
   }
 
-  .cypher-npc-elegance .cne-panel-editor.cne-fill prose-mirror { min-height: 320px; }
-
   .cypher-npc-elegance prose-mirror .editor-content {
+    flex: 1 1 auto;
     color: var(--cne-text);
     background: transparent;
   }
 
-  .cypher-npc-elegance .cne-uuid-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
+  /* ProseMirror toolbar — white buttons */
+  .cypher-npc-elegance prose-mirror .editor-menu,
+  .cypher-npc-elegance prose-mirror .editor-menu-buttons {
+    background: transparent;
   }
 
-  .cypher-npc-elegance .cne-uuid-row .cne-input { flex: 1 1 auto; }
+  .cypher-npc-elegance prose-mirror .editor-menu button,
+  .cypher-npc-elegance prose-mirror .editor-menu .editor-menu-button {
+    color: #ffffff;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .cypher-npc-elegance prose-mirror .editor-menu button:hover,
+  .cypher-npc-elegance prose-mirror .editor-menu .editor-menu-button:hover {
+    color: #ffffff;
+    background: color-mix(in srgb, var(--cne-blue) 35%, transparent);
+    border-color: var(--cne-blue);
+  }
+
+  .cypher-npc-elegance prose-mirror .editor-menu button.active,
+  .cypher-npc-elegance prose-mirror .editor-menu .editor-menu-button.active {
+    color: #ffffff;
+    background: color-mix(in srgb, var(--cne-blue) 50%, transparent);
+    border-color: var(--cne-blue-bright);
+  }
+
+  /* ProseMirror toolbar dropdown menus */
+  .cypher-npc-elegance prose-mirror .editor-menu select,
+  .cypher-npc-elegance prose-mirror .editor-menu input[type="text"] {
+    color: #ffffff;
+    background: var(--cne-bg-deep);
+    border: 1px solid var(--cne-blue-deep);
+  }
 
   /* ------------------------------------------------------------------ */
   /*  SETTINGS tab                                                       */
@@ -1413,11 +1500,67 @@
   }
   .cne-token-action--attack i { color: #e8c95a; }
 
+  /* SPECIAL ATTACK — amber bolt accent */
+  .cne-token-action--special {
+    background: linear-gradient(180deg, #7a4d10 0%, #3a2408 100%);
+    border-color: #fbbf24;
+  }
+  .cne-token-action--special i { color: #fbbf24; }
+
+  /* Fully on cooldown — no ready special attacks */
+  .cne-token-action.cne-token-disabled {
+    opacity: 0.4;
+    filter: grayscale(0.85);
+    cursor: not-allowed;
+  }
+  .cne-token-action.cne-token-disabled:hover {
+    box-shadow: none;
+    transform: none;
+  }
+
   .cne-token-action--defense {
     background: linear-gradient(180deg, #1e4a2e 0%, #0a1f12 100%);
     border-color: #5da876;
   }
   .cne-token-action--defense i { color: #7ecf9a; }
+
+  /* Divider between combat actions and END TURN */
+  .cne-token-action-sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 4px 2px;
+    background: linear-gradient(180deg,
+      transparent 0%,
+      rgba(201, 162, 39, 0.4) 50%,
+      transparent 100%);
+    flex-shrink: 0;
+  }
+
+  /* END TURN — violet slate accent */
+  .cne-token-action--endturn {
+    background: linear-gradient(180deg, #4a2e5a 0%, #1f1128 100%);
+    border-color: #9a6ec9;
+  }
+  .cne-token-action--endturn i { color: #c9a2e8; }
+
+  /* Highlighted while it IS this NPC's turn */
+  .cne-token-action--endturn.cne-turn-active {
+    animation: cne-endturn-pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes cne-endturn-pulse {
+    0%, 100% { box-shadow: 0 0 4px rgba(201, 162, 39, 0.35); }
+    50%      { box-shadow: 0 0 14px rgba(201, 162, 39, 0.75); }
+  }
+
+  /* Dimmed while waiting for another combatant's turn */
+  .cne-token-action--endturn:not(.cne-turn-active) {
+    opacity: 0.55;
+  }
+
+  .cne-token-action--endturn:not(.cne-turn-active):hover {
+    opacity: 1;
+  }
 
   /* ------------------------------------------------------------------ */
   /*  Attack dropdown (under ATTACK button)                              */
@@ -1457,6 +1600,14 @@
     text-transform: uppercase;
     color: #93a0b4;
     pointer-events: none;
+  }
+
+  .cne-attack-dropdown-header.cne-special-attacks-header {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #fbbf24;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
   }
 
   .cne-attack-dropdown-separator {
@@ -1539,6 +1690,21 @@
   .cne-attack-dropdown-item .cne-attack-dd-bonus {
     color: #7ecf9a;
     border-color: rgba(126, 207, 154, 0.3);
+  }
+
+  .cne-attack-dropdown-item .cne-attack-dd-cooldown {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.08);
+  }
+
+  .cne-attack-dropdown-item.cne-attack-cooling {
+    opacity: 0.5;
+  }
+
+  .cne-attack-dropdown-item.cne-attack-cooling .cne-attack-dd-name {
+    color: #8a6d3b;
+    font-style: italic;
   }
 
   .cne-attack-dropdown-item .cne-attack-dd-icons {
@@ -1910,6 +2076,18 @@
   box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.15) !important;
 }
 
+/* Armor-reduction hint (CCI ARMOR REDUCTION on the attack item) */
+.cne-dmg-armor-red {
+  margin-top: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c4b5fd;
+  background: rgba(167, 139, 250, 0.08);
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 6px;
+}
+
 /* ---- Pool radio pills ---- */
 .cne-dmg-pools {
   display: flex;
@@ -2120,3 +2298,1023 @@
   color: var(--dmg-text) !important;
   border-color: var(--dmg-text-dim) !important;
 }
+
+/* ------------------------------------------------------------------ */
+/*  NPC Dossier — Steelbound V2 theme                                  */
+/* ------------------------------------------------------------------ */
+
+.cypher-npc-elegance .cne-dossier {
+  --d-surface: linear-gradient(148deg, #25343c, #1a252d 65%, #191e27);
+  --d-ink: #f4f2ea;
+  --d-muted: #b9cbd0;
+  --d-card-line: #8097955a;
+  --d-field-line: #839b9870;
+  --d-input-bg: #0d1a22;
+  --d-input-ink: #fff4e5;
+  --d-input-line: #8ca5a27d;
+  --d-hint: #c9d8d8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Toolbar: sticky on top, tab strip + import */
+.cypher-npc-elegance .cne-dossier-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px;
+  background: linear-gradient(148deg, #25343c, #1a252d 65%, #191e27);
+  border: 1px solid var(--d-card-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px #050a0f73;
+}
+
+.cypher-npc-elegance .cne-dossier-tabs {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cypher-npc-elegance .cne-dossier-tab {
+  --accent: #f2c783;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #dce5e3;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: var(--cne-font-body, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.cypher-npc-elegance .cne-dossier-tab:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: #ffffff0e;
+}
+
+.cypher-npc-elegance .cne-dossier-tab.active {
+  color: #101d23;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.cypher-npc-elegance .cne-dossier-tab-index { opacity: 0.72; margin-right: 2px; }
+
+.cypher-npc-elegance .cne-dossier-import { flex: none; display: flex; align-items: center; }
+
+.cypher-npc-elegance .cne-import-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  justify-content: center;
+  font-size: 10px;
+  border-radius: 5px;
+}
+
+.cypher-npc-elegance .cne-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #d9b67591;
+  border-radius: 6px;
+  color: #fff0d5;
+  background: #c5944930;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.cypher-npc-elegance .cne-action-btn:hover { background: #a77749a6; }
+
+/* Dossier page card */
+.cypher-npc-elegance .cne-dossier-page {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  background: var(--d-surface);
+  border: 1px solid var(--d-card-line);
+  border-radius: 13px;
+  box-shadow: 0 24px 55px #050a0f94;
+  overflow: hidden;
+}
+
+.cypher-npc-elegance .cne-dossier-page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent 85%);
+}
+
+.cypher-npc-elegance .cne-dossier-page[hidden] { display: none; }
+
+/* Page head — numbered badge + serif title + muted summary */
+.cypher-npc-elegance .cne-page-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.cypher-npc-elegance .cne-page-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font: 700 15px Georgia, "Times New Roman", serif;
+}
+
+.cypher-npc-elegance .cne-page-head-text { min-width: 0; }
+
+.cypher-npc-elegance .cne-page-head-text h2 {
+  margin: 1px 0 3px;
+  font: 600 19px/1.17 Georgia, "Times New Roman", serif;
+  letter-spacing: 0.012em;
+  color: var(--accent);
+}
+
+.cypher-npc-elegance .cne-page-head-text p {
+  margin: 0;
+  color: #d3dcda;
+  font-size: 12px;
+  max-width: 68ch;
+}
+
+/* Section heading — ◆ prefix + fading rule */
+.cypher-npc-elegance .cne-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 0 9px;
+}
+
+.cypher-npc-elegance .cne-section-heading::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0.55;
+}
+
+.cypher-npc-elegance .cne-section-heading h3 {
+  margin: 0;
+  font: 600 14px/1.2 Georgia, "Times New Roman", serif;
+  color: #fff7ec;
+  white-space: nowrap;
+}
+
+.cypher-npc-elegance .cne-section-heading h3::before {
+  content: "◆";
+  font: 8px system-ui, sans-serif;
+  color: var(--accent);
+  vertical-align: middle;
+  margin-right: 7px;
+}
+
+/* Field grid */
+.cypher-npc-elegance .cne-dossier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Field box — dark card, accent left border, focus glow */
+.cypher-npc-elegance .cne-dfield {
+  position: relative;
+  min-width: 0;
+  padding: 9px 10px 10px;
+  background: linear-gradient(145deg, #0c1a23d6, #182930c4);
+  border: 1px solid var(--d-field-line);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.cypher-npc-elegance .cne-dfield:focus-within {
+  border-color: var(--accent);
+  background: #1c3339;
+}
+
+.cypher-npc-elegance .cne-dfield.wide { grid-column: 1 / -1; }
+
+.cypher-npc-elegance .cne-dfield-label {
+  display: block;
+  color: var(--accent);
+  font-size: 10.5px;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  font-weight: 900;
+  line-height: 1.3;
+  margin: 0 0 5px;
+  padding: 0 0 5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.cypher-npc-elegance .cne-dfield-hint {
+  display: block;
+  color: var(--d-hint);
+  font-size: 11.5px;
+  line-height: 1.45;
+  margin: -2px 0 6px;
+}
+
+/* Dossier inputs */
+.cypher-npc-elegance .cne-dinput,
+.cypher-npc-elegance .cne-list-addinput {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: var(--d-input-bg);
+  color: var(--d-input-ink);
+  border: 1px solid var(--d-input-line);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.cypher-npc-elegance input.cne-dinput { height: 32px; }
+
+/* Auto-growing textareas — overflow hidden so no slider ever appears; the
+ * JS pass sizes them to their content. Single-line fields (rows=1, the
+ * former text inputs) start input-height; multi-line areas keep the 62px
+ * floor. */
+.cypher-npc-elegance textarea.cne-dinput { resize: none; overflow: hidden; min-height: 32px; }
+.cypher-npc-elegance textarea.cne-dinput:not([rows="1"]) { min-height: 62px; }
+
+.cypher-npc-elegance .cne-dinput::placeholder,
+.cypher-npc-elegance .cne-list-addinput::placeholder { color: #c0d0d0; opacity: 1; }
+
+.cypher-npc-elegance .cne-dinput:focus,
+.cypher-npc-elegance .cne-list-addinput:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  outline-offset: 1px;
+}
+
+/* Editable lists — numbered accent entries, chip style, dashed add button */
+.cypher-npc-elegance .cne-list { margin-top: 2px; }
+
+.cypher-npc-elegance .cne-list-items {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.cypher-npc-elegance .cne-list-items li {
+  color: var(--accent);
+  padding: 2px 0 4px;
+  line-height: 1.4;
+}
+
+.cypher-npc-elegance .cne-list-items li::marker { font-weight: 800; }
+
+.cypher-npc-elegance .cne-list-entry {
+  display: inline-block;
+  vertical-align: top;
+  min-height: 22px;
+  width: calc(100% - 30px);
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #72908e70;
+  background: var(--d-input-bg);
+  color: var(--d-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cypher-npc-elegance .cne-list-remove {
+  float: right;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0 2px;
+  color: #e5c5bc;
+  background: transparent;
+  border: 1px solid #b07e785e;
+  border-radius: 5px;
+  line-height: 1;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.cypher-npc-elegance .cne-list-remove:hover {
+  background: #924a4980;
+  color: #fff;
+}
+
+.cypher-npc-elegance .cne-list-addrow {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.cypher-npc-elegance .cne-list-add {
+  flex: none;
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.cypher-npc-elegance .cne-list-add:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Attribute dials — label · [ n ] · bounds description */
+.cypher-npc-elegance .cne-attr-rows { display: grid; }
+
+.cypher-npc-elegance .cne-attr-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 130px) 52px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 2px;
+  border-bottom: 1px solid #ffffff26;
+}
+
+.cypher-npc-elegance .cne-attr-row:last-child { border-bottom: 0; }
+
+.cypher-npc-elegance .cne-attr-label {
+  color: var(--accent);
+  font-size: 10.5px;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.cypher-npc-elegance .cne-brackets {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--accent);
+  font-weight: 900;
+}
+
+.cypher-npc-elegance .cne-brackets input {
+  width: 36px;
+  background: #0e1c24;
+  color: #fff1ca;
+  text-align: center;
+  font-weight: 900;
+  font-size: 12px;
+  border: 1px solid #90a9a7;
+  border-radius: 5px;
+  padding: 4px 2px;
+}
+
+.cypher-npc-elegance .cne-brackets input:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  outline-offset: 1px;
+}
+
+.cypher-npc-elegance .cne-bounds {
+  color: #d0dad7;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Legacy quick notes */
+.cypher-npc-elegance .cne-dossier-legacy {
+  background: var(--d-surface);
+  border: 1px solid var(--d-card-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cypher-npc-elegance .cne-legacy-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.cypher-npc-elegance .cne-legacy-head::-webkit-details-marker { display: none; }
+
+.cypher-npc-elegance .cne-legacy-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8a97a8;
+}
+
+.cypher-npc-elegance .cne-legacy-summary {
+  flex: 1;
+  font-size: 10.5px;
+  color: var(--d-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cypher-npc-elegance .cne-legacy-caret {
+  color: #8a97a8;
+  font-size: 10px;
+  transition: transform 180ms ease;
+}
+
+.cypher-npc-elegance .cne-dossier-legacy[open] .cne-legacy-caret { transform: rotate(180deg); }
+
+.cypher-npc-elegance .cne-legacy-body {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid #ffffff1e;
+}
+
+@media (max-width: 560px) {
+  .cypher-npc-elegance .cne-dossier-grid { grid-template-columns: 1fr; }
+  .cypher-npc-elegance .cne-attr-row { grid-template-columns: 1fr auto; }
+  .cypher-npc-elegance .cne-bounds { grid-column: 1 / -1; }
+  .cypher-npc-elegance .cne-page-head-text p { display: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/*  MAIN tab — at-a-glance attacks strip                               */
+/* ------------------------------------------------------------------ */
+
+.cypher-npc-elegance .cne-quick-attacks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cypher-npc-elegance .cne-quick-attack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+  background: var(--cne-bg-raised);
+  border: 1px solid var(--cne-panel-edge);
+  border-radius: 6px;
+  color: var(--cne-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.cypher-npc-elegance .cne-quick-attack:hover {
+  border-color: var(--cne-gold-bright);
+  background: var(--cne-panel);
+}
+
+.cypher-npc-elegance .cne-qa-img {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.cypher-npc-elegance .cne-qa-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.cypher-npc-elegance .cne-qa-stat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cne-text-dim);
+}
+
+.cypher-npc-elegance .cne-qa-stat i { color: var(--cne-gold-bright); }
+
+/* ------------------------------------------------------------------ */
+/*  MAIN tab — roleplay summary cues (normal-type NPCs)                */
+/* ------------------------------------------------------------------ */
+
+.cypher-npc-elegance .cne-cues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cypher-npc-elegance .cne-cue {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 9px;
+  background: var(--cne-bg-raised);
+  border: 1px solid var(--cne-panel-edge);
+  border-left: 3px solid var(--cne-c-persona, #9b6dd6);
+  border-radius: 6px;
+}
+
+.cypher-npc-elegance .cne-cue-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cne-c-persona, #9b6dd6);
+}
+
+.cypher-npc-elegance .cne-cue-value {
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cne-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .cypher-npc-elegance .cne-cue { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* ------------------------------------------------------------------ */
+/*  COMBAT tab — vitals row + two-column layout                        */
+/* ------------------------------------------------------------------ */
+
+.cypher-npc-elegance .cne-vitals-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+/* Compact health: right-aligned, shrink the value inputs */
+.cypher-npc-elegance .cne-health-compact .cne-health-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.cypher-npc-elegance .cne-health-compact .cne-health-value,
+.cypher-npc-elegance .cne-health-compact .cne-health-max { width: 3.2em; }
+
+.cypher-npc-elegance .cne-health-compact .cne-icon-btn {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+}
+
+/* Two-column combat grid */
+.cypher-npc-elegance .cne-combat-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.cypher-npc-elegance .cne-col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cypher-npc-elegance .cne-combat-cols .cne-item-section { min-width: 0; }
+
+/* ------------------------------------------------------------------ */
+/*  Equipment tab — two-column layout + ASSETS                         */
+/* ------------------------------------------------------------------ */
+
+.cypher-npc-elegance .cne-equipment-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.cypher-npc-elegance .cne-equipment-cols .cne-item-section { min-width: 0; }
+
+/* ------------------------------------------------------------------ */
+/*  Monster Stats — number inputs & attack profile cards              */
+/* ------------------------------------------------------------------ */
+
+/* Level-override number fields: compact centered input */
+.cypher-npc-elegance .cne-number-input {
+  width: 70px;
+  text-align: center;
+  font-size: var(--cne-text-md);
+  font-weight: 600;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.cypher-npc-elegance .cne-number-input::-webkit-inner-spin-button,
+.cypher-npc-elegance .cne-number-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Monster dossier: number fields get a tighter two-column sub-grid */
+.cypher-npc-elegance .cne-monster-page .cne-dossier-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Attack profile cards (imported from enemy sheet) */
+.cypher-npc-elegance .cne-monster-attacks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.cypher-npc-elegance .cne-attack-card {
+  background: var(--cne-bg-raised);
+  border: 1px solid var(--cne-panel-edge);
+  border-left: 3px solid var(--accent, var(--cne-blue));
+  border-radius: 3px;
+  padding: 8px 10px;
+  font-size: var(--cne-text-sm);
+}
+.cypher-npc-elegance .cne-attack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.cypher-npc-elegance .cne-attack-head strong {
+  color: var(--cne-gold);
+  font-size: var(--cne-text-md);
+}
+.cypher-npc-elegance .cne-attack-level {
+  color: var(--cne-blue-bright);
+  font-weight: 600;
+  font-size: var(--cne-text-xs);
+  white-space: nowrap;
+}
+.cypher-npc-elegance .cne-attack-row {
+  color: var(--cne-text);
+  line-height: 1.4;
+  padding: 1px 0;
+}
+.cypher-npc-elegance .cne-attack-label {
+  color: var(--cne-text-dim);
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 4px;
+}
+.cypher-npc-elegance .cne-attack-effect {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--cne-panel-edge);
+  color: var(--cne-text);
+  line-height: 1.4;
+  font-style: italic;
+}
+
+/* Monster dossier accent: crimson tint for active sub-tab */
+.cypher-npc-elegance .cne-monster-dossier .cne-dossier-tab.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Monster MAIN dashboard                                             */
+/* ------------------------------------------------------------------ */
+
+.cypher-npc-elegance .cne-monster-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Name + tags row */
+.cypher-npc-elegance .cne-md-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cypher-npc-elegance .cne-md-name {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--cne-gold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.cypher-npc-elegance .cne-md-tags {
+  flex: 1;
+  min-width: 160px;
+  font-size: var(--cne-text-sm);
+  color: var(--cne-text-dim);
+}
+
+/* Stat strip — 5 cards: Level, Target, Health, Damage, Armor */
+.cypher-npc-elegance .cne-md-statstrip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.cypher-npc-elegance .cne-md-stat {
+  background: var(--cne-bg-raised);
+  border: 1px solid var(--cne-panel-edge);
+  border-radius: 3px;
+  padding: 6px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cypher-npc-elegance .cne-md-stat-readonly {
+  background: color-mix(in srgb, var(--cne-blue-deep) 40%, var(--cne-bg-raised));
+}
+.cypher-npc-elegance .cne-md-stat-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-text-dim);
+}
+.cypher-npc-elegance .cne-md-stat-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--cne-gold);
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 50px;
+  text-align: center;
+}
+.cypher-npc-elegance .cne-md-stat-readonly .cne-md-stat-value {
+  color: var(--cne-blue-bright);
+}
+.cypher-npc-elegance .cne-md-stat-pair {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.cypher-npc-elegance .cne-md-stat-pair .cne-md-stat-value {
+  width: 40px;
+}
+.cypher-npc-elegance .cne-md-stat-sep {
+  color: var(--cne-text-dim);
+  font-weight: 400;
+}
+
+/* Classification row: Role · Size · Faction */
+.cypher-npc-elegance .cne-md-classrow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cypher-npc-elegance .cne-md-class {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cypher-npc-elegance .cne-md-class-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-text-dim);
+}
+.cypher-npc-elegance .cne-md-class .cne-dinput {
+  font-size: var(--cne-text-sm);
+}
+
+/* Hook */
+.cypher-npc-elegance .cne-md-hook {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cypher-npc-elegance .cne-md-hook-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-text-dim);
+}
+
+/* Three summary cards */
+.cypher-npc-elegance .cne-md-summaries {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cypher-npc-elegance .cne-md-summary {
+  background: var(--cne-bg-raised);
+  border: 1px solid var(--cne-panel-edge);
+  border-radius: 3px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 80px;
+}
+.cypher-npc-elegance .cne-md-summary-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-gold);
+  font-weight: 600;
+}
+.cypher-npc-elegance .cne-md-summary-text {
+  margin: 0;
+  font-size: var(--cne-text-sm);
+  color: var(--cne-text);
+  line-height: 1.4;
+  flex: 1;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+.cypher-npc-elegance .cne-md-summary-text em {
+  color: var(--cne-text-dim);
+}
+.cypher-npc-elegance .cne-md-summary-src {
+  font-size: var(--cne-text-xs);
+  color: var(--cne-text-dim);
+  opacity: 0.6;
+}
+
+/* Best defenses chips */
+.cypher-npc-elegance .cne-md-defenses {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cypher-npc-elegance .cne-md-defenses-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-text-dim);
+  white-space: nowrap;
+}
+.cypher-npc-elegance .cne-md-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cypher-npc-elegance .cne-md-chip {
+  background: color-mix(in srgb, var(--cne-blue-deep) 50%, var(--cne-bg-raised));
+  border: 1px solid var(--cne-panel-edge);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: var(--cne-text-xs);
+  color: var(--cne-blue-bright);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cypher-npc-elegance .cne-md-chip-empty {
+  color: var(--cne-text-dim);
+  opacity: 0.5;
+}
+
+/* Weakness */
+.cypher-npc-elegance .cne-md-weakness {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.cypher-npc-elegance .cne-md-weakness-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-text-dim);
+  white-space: nowrap;
+}
+.cypher-npc-elegance .cne-md-weakness-text {
+  font-size: var(--cne-text-sm);
+  color: var(--cne-text);
+}
+
+/* Notes */
+.cypher-npc-elegance .cne-md-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cypher-npc-elegance .cne-md-notes-label {
+  font-size: var(--cne-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cne-text-dim);
+}
+
+/* Dashboard responsive collapse */
+@media (max-width: 660px) {
+  .cypher-npc-elegance .cne-md-statstrip { grid-template-columns: repeat(3, 1fr); }
+  .cypher-npc-elegance .cne-md-classrow { grid-template-columns: 1fr; }
+  .cypher-npc-elegance .cne-md-summaries { grid-template-columns: 1fr; }
+}
+
+/* ASSETS — gold-tinted section in the right column */
+.cypher-npc-elegance .cne-assets-section .cne-section-header {
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.18) 0%, color-mix(in srgb, rgba(212, 175, 55, 0.18) 40%, transparent) 60%, transparent 100%);
+}
+
+.cypher-npc-elegance .cne-assets-section .cne-section-title {
+  color: #d4af37;
+  text-shadow: 0 0 8px rgba(212, 175, 55, 0.35);
+}
+
+.cypher-npc-elegance .cne-asset-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: #d4af37;
+}
+
+.cypher-npc-elegance .cne-assets-addrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--cne-panel-edge);
+}
+
+.cypher-npc-elegance .cne-assets-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--cne-bg-deep) 60%, transparent);
+  border: 1px solid var(--cne-panel-edge);
+  border-radius: 4px;
+  color: var(--cne-text);
+  font-size: 12px;
+}
+
+.cypher-npc-elegance .cne-assets-input::placeholder {
+  color: var(--cne-text-dim);
+}
+
+.cypher-npc-elegance .cne-assets-input:focus {
+  outline: none;
+  border-color: var(--cne-gold-dim);
+}
+
+@media (max-width: 660px) {
+  .cypher-npc-elegance .cne-equipment-cols { grid-template-columns: 1fr; }
+}
+
+/* Keep ability tooltips inside narrow columns usable */
+.cypher-npc-elegance .cne-combat-cols .cne-ability-tooltip {
+  left: 0;
+  right: auto;
+}
+
+@media (max-width: 660px) {
+  .cypher-npc-elegance .cne-combat-cols { grid-template-columns: 1fr; }
+  .cypher-npc-elegance .cne-vitals-row { grid-template-columns: 1fr 1fr; }
+  .cypher-npc-elegance .cne-health-compact { grid-column: 1 / -1; }
+}
+
+/* Right-column note boxes: centered, 90% width */
+.cypher-npc-elegance .cne-col-stack .cne-textarea {
+  display: block;
+  width: 90%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Fieldset without a ribbon (Behaviour box under Tactics) */
+.cypher-npc-elegance .cne-panel-plain { padding-top: 10px; }

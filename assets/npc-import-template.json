@@ -1,0 +1,389 @@
+{
+  "app": "cypher-npc-elegance",
+  "format": 1,
+  "_readme": {
+    "what": "Import template for the CYPHER NPC Elegance sheet (v1.2.76+). Fill it in, save as <anything>.npc.json, then use the Import button on the sheet's Settings tab.",
+    "golden_rules": [
+      "EMPTY OR OMITTED VALUES ARE SKIPPED. A blank field — \"\" , null, or a missing key — changes nothing on the sheet. Fill only what you want; delete whole sections you do not need.",
+      "This file is safe to import untouched: nothing on the sheet will change.",
+      "Items are ADDED to the sheet. Importing never deletes or overwrites existing items.",
+      "The _-prefixed blocks (_readme, _choices, _fieldGuide, _example) are documentation. The importer ignores them; keep or delete them as you like.",
+      "Text may be plain or contain HTML (the sheet renders notes and dossier fields as HTML).",
+      "Lists (dossierLists, monsterLists) accept either a JSON array of strings or one string with one entry per line."
+    ],
+    "top_level": {
+      "name": "The NPC's display name.",
+      "img": "Image path, e.g. worlds/my-world/npcs/vessa.jpg — or leave empty to keep the current portrait.",
+      "npcType": "\"normal\" or \"monster\". Monster re-themes the Persona tab into the red MONSTER STATS dossier.",
+      "system": "Core statistics (numbers) and the GM stat-block notes.",
+      "flags": "Everything else the sheet shows: roleplay cues, tactics, the persona dossier, monster stats, portrait settings, assets.",
+      "items": "Array of items to create: attacks, armor, ammo, equipment, cyphers, artifacts, oddities, materials, abilities."
+    }
+  },
+  "name": "",
+  "img": "",
+  "npcType": "",
+  "system": {
+    "level": null,
+    "health": {
+      "value": null,
+      "max": null
+    },
+    "damage": null,
+    "armor": null,
+    "initiativeBonus": null,
+    "notes": ""
+  },
+  "flags": {
+    "movement": "",
+    "size": "",
+    "role": "",
+    "tactics": "",
+    "behaviour": "",
+    "personality": "",
+    "mannerisms": "",
+    "secrets": "",
+    "assets": "",
+    "portrait": {
+      "fit": "",
+      "orientation": "",
+      "align": "",
+      "width": null
+    },
+    "dossier": {},
+    "dossierLists": {},
+    "monster": {},
+    "monsterLists": {},
+    "monsterAttacks": ""
+  },
+  "items": [],
+  "_choices": {
+    "npcType": [
+      "normal",
+      "monster"
+    ],
+    "movement": [
+      "Immediate",
+      "Short",
+      "Long",
+      "VeryLong"
+    ],
+    "size": [
+      "Tiny",
+      "Small",
+      "Medium",
+      "Large",
+      "Huge",
+      "Gigantic"
+    ],
+    "portrait": {
+      "fit": [
+        "Cover",
+        "Contain",
+        "Fill"
+      ],
+      "orientation": [
+        "Normal",
+        "FlipH",
+        "FlipV",
+        "FlipBoth"
+      ],
+      "align": [
+        "Center",
+        "Top",
+        "Bottom",
+        "Left",
+        "Right"
+      ],
+      "width": "number, percent of the MAIN tab width (e.g. 35)"
+    },
+    "itemTypes": [
+      "attack",
+      "armor",
+      "ammo",
+      "equipment",
+      "cypher",
+      "artifact",
+      "oddity",
+      "material",
+      "ability"
+    ],
+    "attackType": "attacks only: \"primary\" | \"secondary\" | \"defense\" — which COMBAT-tab box the attack lands in (omit for special-attacks handling)",
+    "cci": "optional object; Cypher Cool Items data attached to the item (mirrors flags.cypher-cool-items.data)",
+    "systemFields": {
+      "level": "whole number 1-10",
+      "health": "value = current health, max = maximum health",
+      "damage": "damage track position (0 = hale)",
+      "armor": "armor rating",
+      "initiativeBonus": "added to initiative rolls",
+      "notes": "GM stat block — HTML allowed"
+    }
+  },
+  "_fieldGuide": {
+    "dossier": {
+      "appearanceShort": "First encounter · short description [Portrait & Appearance] — Vivid 2–4 sentence impression: build, face, hair, clothing, one memorable detail.  Type: text (multi-line).",
+      "appearanceVitals": "Age · height · weight [Portrait & Appearance] — Years, centimetres, kilograms.  Type: text.",
+      "appearanceBuild": "Build · shape · complexion [Portrait & Appearance] — no further notes  Type: text.",
+      "appearanceFace": "Face and hair [Portrait & Appearance] — Face shape, eyes, brows, hair colour and style.  Type: text (multi-line).",
+      "appearanceMeasures": "Body details & measurements · optional [Portrait & Appearance] — no further notes  Type: text (multi-line).",
+      "appearanceOdd": "Unusual or anomalous traits [Portrait & Appearance] — Magic, machinery, nonhuman features, injuries — or none.  Type: text (multi-line).",
+      "fashionBody": "Relationship with their body [Portrait & Appearance] — no further notes  Type: text (multi-line).",
+      "fashionStyle": "Signature style [Portrait & Appearance] — no further notes  Type: text (multi-line).",
+      "outfitCasual": "Outfit · casual [Portrait & Appearance] — no further notes  Type: text.",
+      "outfitFormal": "Outfit · formal [Portrait & Appearance] — no further notes  Type: text.",
+      "outfitLeisure": "Outfit · leisure [Portrait & Appearance] — no further notes  Type: text.",
+      "outfitOuting": "Outfit · outing [Portrait & Appearance] — no further notes  Type: text.",
+      "outfitWork": "Outfit · work [Portrait & Appearance] — no further notes  Type: text.",
+      "outfitIntimate": "Outfit · intimate [Portrait & Appearance] — no further notes  Type: text.",
+      "trait1": "Dominant trait 1 [Personality] — Name the trait; show a visible example.  Type: text.",
+      "trait2": "Dominant trait 2 [Personality] — What does this trait cost them?  Type: text.",
+      "trait3": "Dominant trait 3 [Personality] — How does it surprise others?  Type: text.",
+      "personStrangers": "With strangers [Personality] — Speech, mannerisms, conduct, agenda.  Type: text (multi-line).",
+      "personFamiliar": "With familiar people [Personality] — What shifts in voice, behaviour, loyalties?  Type: text (multi-line).",
+      "personMotives": "Core motives [Personality] — What drives them; what do they fear losing?  Type: text (multi-line).",
+      "friendship": "Friendship [Personality] — Who wins their trust and why?  Type: text (multi-line).",
+      "attractionLove": "Love [Personality] — What kindles romantic interest, if any?  Type: text (multi-line).",
+      "lifePeople": "What draws them to others? [Life & Habits] — no further notes  Type: text (multi-line).",
+      "lifePlaces": "Comfort, relaxation and fun [Life & Habits] — Where are they at home, at ease, most playful?  Type: text (multi-line).",
+      "lifeHome": "Present home / ideal home [Life & Habits] — no further notes  Type: text (multi-line).",
+      "lifeThings": "Material possessions [Life & Habits] — What objects matter — or why none do.  Type: text (multi-line).",
+      "habitsDaily": "Daily rhythm [Life & Habits] — A typical day — or the constants in a chaotic life.  Type: text (multi-line).",
+      "habitsOuting": "Outings [Life & Habits] — Alone, with friends, with lovers.  Type: text (multi-line).",
+      "habitsRelax": "Relaxation [Life & Habits] — How do they recover comfort and control?  Type: text (multi-line).",
+      "bondsInLove": "When in love [Bonds · GM only] — Changed behaviour around their love.  Type: text (multi-line).",
+      "bondsRelationship": "In a relationship [Bonds · GM only] — Habits, appearance, grooming, personality changes.  Type: text (multi-line).",
+      "bondsMarriage": "Marriage [Bonds · GM only] — Do they want it? How would it change them?  Type: text (multi-line).",
+      "bondsFamily": "Family and children [Bonds · GM only] — Chosen or blood family; how many, if any?  Type: text (multi-line).",
+      "bondsOrientation": "Orientation / sexual preference [Bonds · GM only] — no further notes  Type: text (multi-line).",
+      "bondsDesire": "Interest and desire [Bonds · GM only] — Distinct from orientation.  Type: text (multi-line).",
+      "bondsTurnons": "Strong turn-ons [Bonds · GM only] — Consensual traits or dynamics, if relevant.  Type: text (multi-line).",
+      "bondsPositions": "Preferred positions · optional [Bonds · GM only] — Include only if suited to your campaign.  Type: text (multi-line).",
+      "bondsSecrets": "Sexual secrets · optional [Bonds · GM only] — Private truth, if it matters to the story.  Type: text (multi-line).",
+      "npcHook": "One-line hook [Roleplay Brief] — The sentence that sells the NPC at a glance.  Type: text (multi-line).",
+      "cueVoice": "Voice in one line [Roleplay Brief] — Pitch, rhythm, signature phrasing.  Type: text.",
+      "cueGesture": "Signature gesture [Roleplay Brief] — no further notes  Type: text.",
+      "cueWant": "Wants right now [Roleplay Brief] — no further notes  Type: text.",
+      "cueLeverage": "Pressure / leverage [Roleplay Brief] — What moves them — and what makes things worse.  Type: text (multi-line).",
+      "playGood": "First meeting · good standing · scene direction [Roleplay Brief] — First thing they do and say to friendly strangers.  Type: text (multi-line).",
+      "playGoodVoice": "Voice · good standing [Roleplay Brief] — Pitch, rhythm, volume, word choice.  Type: text.",
+      "playGoodManners": "Manners · good standing [Roleplay Brief] — no further notes  Type: text.",
+      "playGoodFillers": "Filler words · good standing [Roleplay Brief] — Recurring phrases — or “none.”  Type: text.",
+      "playGoodBody": "Body language · good standing [Roleplay Brief] — Hands, posture, movement, eye contact.  Type: text (multi-line).",
+      "playBad": "First meeting · bad standing · scene direction [Roleplay Brief] — First beat under tension or opposition.  Type: text (multi-line).",
+      "playBadVoice": "Voice · bad standing [Roleplay Brief] — How stress changes their speech.  Type: text.",
+      "playBadManners": "Manners · bad standing [Roleplay Brief] — Which courtesies remain; which vanish?  Type: text.",
+      "playBadFillers": "Filler words · bad standing [Roleplay Brief] — no further notes  Type: text.",
+      "playBadBody": "Body language · bad standing [Roleplay Brief] — Tension, stillness, protective movements.  Type: text (multi-line).",
+      "playFriends": "With friends and family [Roleplay Brief] — What do trusted people get to see?  Type: text (multi-line).",
+      "playDanger": "Anger and danger [Roleplay Brief] — Contrast anger, personal danger, danger to loved ones.  Type: text (multi-line).",
+      "bgChildhood": "Childhood [Background · GM only] — Family, home, early comfort or loss, first beliefs.  Type: text (multi-line).",
+      "bgTeen": "Teen years [Background · GM only] — Education, first loyalty, formative turning points.  Type: text (multi-line).",
+      "bgNow": "Adulthood / recent history [Background · GM only] — Work, bonds, failures, current predicament.  Type: text (multi-line).",
+      "bgReveal": "Reveal plan [Background · GM only] — Which clue leads to which secret, and when?  Type: text (multi-line).",
+      "statLevel": "Level / target [Mechanics] — Level × 3 gives the default target.  Type: text.",
+      "statHealth": "Health [Mechanics] — Baseline for this level: 9.  Type: text.",
+      "statDamage": "Damage inflicted [Mechanics] — Baseline for this level: 3.  Type: text.",
+      "statMotive": "Motive [Mechanics] — One actionable need.  Type: text.",
+      "statEnvironment": "Environment [Mechanics] — Where they are commonly encountered.  Type: text.",
+      "statMovement": "Movement [Mechanics] — Metres or range categories.  Type: text.",
+      "statModifications": "Modifications [Mechanics] — Tasks at different levels; none if unchanged.  Type: text (multi-line).",
+      "statCombat": "Combat [Mechanics] — Tactics, range, armour, retreat threshold.  Type: text (multi-line).",
+      "statInteraction": "Interaction [Mechanics] — What works socially; what provokes them?  Type: text (multi-line).",
+      "statUse": "Use · deploying this NPC [Mechanics] — Encounter roles.  Type: text (multi-line).",
+      "statLoot": "Loot [Mechanics] — Gear, evidence, cyphers — or none.  Type: text (multi-line).",
+      "attrEgo": "Ego [Attribute Dials] — 1 = yields, accepts insults, avoids credit · 10 = must be right and admired.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrMaterialism": "Materialism [Attribute Dials] — 1 = will do anything for money · 10 = places little value on possessions.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrConversation": "Conversation [Attribute Dials] — 1 = easy to approach · 10 = very hard to engage.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrSecrets": "Secrets [Attribute Dials] — 1 = shares confidences · 10 = never divulges them.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrAggression": "Aggression [Attribute Dials] — 1 = erupts quickly · 10 = almost impossible to provoke.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrMorality": "Morality [Attribute Dials] — 1 = willingly harms and exploits · 10 = exceptionally principled.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrRomance": "Romance [Attribute Dials] — 1 = readily pursues romance · 10 = uninterested in romance.  Type: number 1-10 (optional; empty = not set on the sheet).",
+      "attrBedding": "Bedding [Attribute Dials] — 1 = very open to sexual encounters · 10 = uninterested; not a measure of consent or orientation.  Type: number 1-10 (optional; empty = not set on the sheet)."
+    },
+    "dossierLists": {
+      "personQuirks": "Quirks · choose 5–10 [Personality] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "personGoals": "Concrete goals [Personality] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "personDesires": "Three desires · ranked [Personality] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "likes": "Five likes [Personality] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "dislikes": "Five dislikes [Personality] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "lifeInstant": "Two instant attractions [Life & Habits] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "lifeFavePlaces": "Two favourite types of place [Life & Habits] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "lifeFaves": "Two favourite items [Life & Habits] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "habitsOutingPlaces": "Two regular destinations [Life & Habits] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "habitsAddictions": "Addictions or compulsions [Life & Habits] — One per line, with severity; leave blank if none.  Type: array of strings — or one string, one entry per line.",
+      "bondsLove": "Falling in love · conditions [Bonds · GM only] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "bondsPreferences": "Five intimate preferences [Bonds · GM only] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "bondsKinks": "Kinks · ranked, if any [Bonds · GM only] — no further notes  Type: array of strings — or one string, one entry per line.",
+      "playSummary": "Roleplay summary · crucial cues [Roleplay Brief] — One cue per line: voice, gesture, aim, fear, boundary, trust trigger.  Type: array of strings — or one string, one entry per line.",
+      "bgSecrets": "Dangerous secrets · choose 2–7 [Background · GM only] — Secret · how it could surface · the harm it would cause.  Type: array of strings — or one string, one entry per line.",
+      "gmIntrusions": "Possible GM intrusions · five lines [Mechanics] — no further notes  Type: array of strings — or one string, one entry per line."
+    },
+    "monster": {
+      "motive": "Motive [Statistics] — What drives this enemy?  Type: text.",
+      "environment": "Environment [Statistics] — Habitat, terrain, activity times, usual numbers.  Type: text.",
+      "attackLevel": "Default attack level [Statistics] — Sets the difficulty of PCs defending. Blank = base level.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "defenseLevel": "Default defense level [Statistics] — Sets the difficulty of PCs attacking. Blank = base level.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "mightDefense": "Might defense level [Statistics] — Optional exception for Might-based effects. Blank = default defense.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "speedDefense": "Speed defense level [Statistics] — Optional exception for Speed-based defenses. Blank = default defense.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "intellectDefense": "Intellect defense level [Statistics] — Optional exception for Intellect-based effects. Blank = default defense.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "initiativeLevel": "Initiative level [Statistics] — Optional exception for initiative tasks. Blank = base level.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "perceptionLevel": "Perception level [Statistics] — Optional exception for observation tasks. Blank = base level.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "stealthLevel": "Stealth level [Statistics] — Optional exception for stealth tasks. Blank = base level.  Type: number, optional (blank on the sheet = falls back to base level).",
+      "modifications": "Modifications [Statistics] — Record every other task-specific level or rule exception.  Type: text (multi-line).",
+      "armorNotes": "Armor exceptions [Statistics] — When does protection apply or fail?  Type: text (multi-line).",
+      "movementModes": "Movement modes [Statistics] — Walk, fly, swim, burrow, climb, teleport.  Type: text.",
+      "attackReach": "Reach / range [Statistics] — Default reach; individual attacks have their own ranges.  Type: text.",
+      "senses": "Senses [Statistics] — Detection ranges and important limitations.  Type: text.",
+      "communications": "Languages / communication [Statistics] — Useful for both monsters and intelligent opponents.  Type: text.",
+      "specialRules": "Special rules / custom statistics [Statistics] — Unusual, setting-specific mechanics.  Type: text (multi-line).",
+      "combat": "Combat [Combat] — The standard creature entry: tactics, attacks, special combat rules.  Type: text (multi-line).",
+      "actionEconomy": "Actions / multiattacks [Combat] — Record an explicit exception, not an assumed extra turn.  Type: text.",
+      "preferredTargets": "Preferred targets [Combat] — Who does it attack first?  Type: text.",
+      "opening": "Opening move [Combat] — What it does when conflict begins.  Type: text (multi-line).",
+      "routine": "Combat routine [Combat] — A short priority list the GM can follow.  Type: text (multi-line).",
+      "retreat": "Retreat / surrender [Combat] — Trigger and behaviour; a GM-facing cue.  Type: text (multi-line).",
+      "groupTactics": "Group tactics [Combat] — Coordination, reinforcements, terrain use.  Type: text (multi-line).",
+      "immunities": "Immunities [Abilities] — Specify the exact effect and whether immunity is total.  Type: text (multi-line).",
+      "resistances": "Resistances [Abilities] — Specify reduction or level changes; do not assume half damage.  Type: text (multi-line).",
+      "weaknesses": "Weaknesses / vulnerabilities [Abilities] — Include an explicit mechanical effect and how PCs can discover it.  Type: text (multi-line).",
+      "regeneration": "Regeneration / healing [Abilities] — Amount, timing, limits, and prevention.  Type: text.",
+      "ongoingDamage": "Poison / disease / ongoing damage [Abilities] — Defense stat and level, onset, damage, repeat interval, duration, cure.  Type: text (multi-line).",
+      "conditionsInflicted": "Conditions inflicted [Abilities] — Mechanical effects and how they end.  Type: text (multi-line).",
+      "phases": "Phases / transformations [Abilities] — Optional. State trigger and stat changes.  Type: text (multi-line).",
+      "bossActions": "Special encounter actions [Abilities] — Optional house rules only; timing, limits and counterplay.  Type: text (multi-line).",
+      "resources": "Limited resources / charges [Abilities] — Optional counters, cooldowns, ammunition.  Type: text (multi-line).",
+      "tags": "Tags / keywords [Profile] — Comma-separated; one or two words each.  Type: text.",
+      "hook": "One-line hook [Profile] — A single sentence that sells this creature at the table.  Type: text (multi-line).",
+      "description": "Description [Profile] — The standard first-impression creature description.  Type: text (multi-line).",
+      "appearanceShort": "Appearance summary [Profile] — Vivid 2–4 sentence impression for quick reference.  Type: text (multi-line).",
+      "species": "Species / creature kind [Profile] — no further notes  Type: text.",
+      "role": "Encounter role [Profile] — Descriptive label only; not an official statistic.  Type: text.",
+      "size": "Size / scale [Profile] — no further notes  Type: text.",
+      "faction": "Faction / allegiance [Profile] — no further notes  Type: text.",
+      "signs": "Signs of its presence [Profile] — Clues PCs can notice before meeting it.  Type: text (multi-line).",
+      "physiology": "Physiology / nature [Profile] — Useful physical facts without PC anatomy fields.  Type: text (multi-line).",
+      "behavior": "Behavior [Profile] — Temperament, intelligence and decision-making.  Type: text (multi-line).",
+      "ecology": "Ecology / habits [Profile] — Food, shelter, territory, life cycle and relationships.  Type: text (multi-line).",
+      "interaction": "Interaction [Profile] — The standard entry: how to deal with it outside combat.  Type: text (multi-line).",
+      "leverage": "Leverage / appeasement [Profile] — What can stop it without a fight?  Type: text (multi-line).",
+      "portrayal": "Portrayal cues [Profile] — GM-facing sound, motion and speech cues.  Type: text (multi-line).",
+      "use": "Use [Encounter] — The standard entry: adventure hooks and reasons to encounter this foe.  Type: text (multi-line).",
+      "numberAppearing": "Number appearing [Encounter] — Descriptive encounter choice.  Type: text.",
+      "location": "Encounter location [Encounter] — no further notes  Type: text.",
+      "terrain": "Terrain / hazards [Encounter] — Cover, obstacles, environmental danger and escape routes.  Type: text (multi-line).",
+      "allies": "Allies / reinforcements [Encounter] — What brings assistance and how quickly?  Type: text (multi-line).",
+      "objectives": "Enemy objectives [Encounter] — What does victory mean besides killing the PCs?  Type: text (multi-line).",
+      "counterplay": "Counterplay / discovery [Encounter] — Clues to tactics, vulnerabilities and noncombat solutions.  Type: text (multi-line).",
+      "loot": "Loot [Encounter] — The standard creature entry: carried items or valuables.  Type: text (multi-line).",
+      "cyphers": "Cyphers [Encounter] — Names, levels, effects or a reference. Leave blank if none.  Type: text (multi-line).",
+      "artifacts": "Artifacts / oddities [Encounter] — Include artifact level and depletion if relevant.  Type: text (multi-line).",
+      "aftermath": "Aftermath [Encounter] — Consequences of defeat, escape, capture or negotiation.  Type: text (multi-line).",
+      "secrets": "GM-only secrets [Encounter] — Hidden origin, true allegiance, concealed weakness…  Type: text (multi-line).",
+      "condition": "Current condition [Tracker] — no further notes  Type: text.",
+      "round": "Round / turn [Tracker] — no further notes  Type: text.",
+      "resourceTracker": "Resource tracker [Tracker] — Spent uses, ammunition and ability availability.  Type: text (multi-line).",
+      "sessionNotes": "Session notes [Tracker] — Anything that changed during play.  Type: text (multi-line).",
+      "notes": "Notes [Tracker] — Freeform GM notes — impressions, rulings, adaptations.  Type: text (multi-line).",
+      "source": "Source / attribution [Tracker] — Book, page, URL or original creation.  Type: text."
+    },
+    "monsterLists": {
+      "abilities": "Special abilities [Abilities] — For each: trigger, action, range, target, level, duration, limit and full effect.  Type: array of strings — or one string, one entry per line.",
+      "passive": "Passive traits [Abilities] — Always-active capabilities and rules exceptions.  Type: array of strings — or one string, one entry per line.",
+      "intrusions": "GM intrusion ideas [Encounter] — One complication per item; add any affected defense level and precise effect.  Type: array of strings — or one string, one entry per line.",
+      "activeEffects": "Active effects [Tracker] — Source · mechanical effect · remaining duration · end trigger.  Type: array of strings — or one string, one entry per line."
+    },
+    "monsterAttacks": "JSON string (or array) of attack-profile objects; each profile may use keys: name, level, damage, range, defense, pool, type, targets, armor, limit, effect.",
+    "quickFlags": {
+      "movement": "How far the NPC moves per action. See _choices.movement.",
+      "size": "See _choices.size.",
+      "role": "Free text: occupation / career / path.",
+      "tactics": "How the NPC fights — when they flee, bargain, rage.",
+      "behaviour": "Combat behaviour: morale, retreat thresholds, collateral habits.",
+      "personality": "How the NPC thinks and feels; what drives them.",
+      "mannerisms": "Voice, speech patterns, gestures, habits at the table.",
+      "secrets": "What the NPC hides; GM pull-cords.",
+      "assets": "One asset per line (plain string) or an array of strings."
+    }
+  },
+  "_example": {
+    "note": "A fully worked NPC showing every section in the right shape. Values are examples only.",
+    "name": "Vessa Marlowe",
+    "img": "worlds/my-world/npcs/vessa.jpg",
+    "npcType": "normal",
+    "system": {
+      "level": 3,
+      "health": {
+        "value": 9,
+        "max": 9
+      },
+      "damage": 0,
+      "armor": 1,
+      "initiativeBonus": 1,
+      "notes": "<p>Dockside smuggler captain. Pays the harbormaster to look away.</p>"
+    },
+    "flags": {
+      "movement": "Short",
+      "size": "Medium",
+      "role": "Smuggler captain",
+      "tactics": "Flanks with first mate; surrenders if outnumbered 3-to-1.",
+      "behaviour": "Fights until half health, then bargains.",
+      "personality": "Charming, transactional, never forgets a debt owed to her.",
+      "mannerisms": "Twirls a coin when deciding whether to lie.",
+      "secrets": "Secretly feeds information to the harbormaster.",
+      "assets": "Safehouse above the chandlery\nFast boat \"Gull\"",
+      "portrait": {
+        "fit": "Cover",
+        "orientation": "Normal",
+        "align": "Center",
+        "width": 35
+      },
+      "dossier": {
+        "appearanceShort": "Tall, weathered, a thin scar across the left brow.",
+        "firstImpression": "She sizes you up like cargo.",
+        "appearanceFace": "Sharp features, sea-grey eyes."
+      },
+      "dossierLists": {
+        "personQuirks": [
+          "Hums shanties when nervous",
+          "Tap dances on the quarterdeck"
+        ],
+        "personMotivations": [
+          "Pay off the Gull",
+          "Protect her crew"
+        ]
+      },
+      "monster": {},
+      "monsterLists": {},
+      "monsterAttacks": ""
+    },
+    "items": [
+      {
+        "type": "attack",
+        "name": "Rapier",
+        "img": "icons/weapons/swords/rapier.webp",
+        "attackType": "primary",
+        "system": {
+          "level": 3,
+          "damage": 4,
+          "range": "immediate"
+        }
+      },
+      {
+        "type": "armor",
+        "name": "Leather coat",
+        "img": "icons/equipment/chest/leather-armor.webp",
+        "system": {
+          "armorValue": 1
+        }
+      },
+      {
+        "type": "cypher",
+        "name": "Tracer bead",
+        "img": "icons/commodities/gems/gem-orb-blue.webp",
+        "system": {
+          "level": 4
+        }
+      }
+    ]
+  }
+}

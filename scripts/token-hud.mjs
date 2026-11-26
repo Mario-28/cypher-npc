@@ -140,6 +140,32 @@ export function initTokenActionBar() {
       _showBar(token);
     }
   });
+
+  // Rebuild the bar when combat state changes so the END TURN button
+  // appears/disappears with combat membership and the active-turn
+  // highlight follows the current combatant.
+  Hooks.on("updateCombat", (combat) => {
+    if (!_activeBar || !_activeTokenId) return;
+    const token = canvas.tokens?.get(_activeTokenId);
+    if (token) _showBar(token);
+  });
+
+  Hooks.on("combatStart", () => {
+    // Bar was hidden pre-combat — bring it up for the currently controlled token
+    const controlled = canvas.tokens?.controlled[0];
+    if (controlled) {
+      _showBar(controlled);
+      return;
+    }
+    if (!_activeBar || !_activeTokenId) return;
+    const token = canvas.tokens?.get(_activeTokenId);
+    if (token) _showBar(token);
+  });
+
+  Hooks.on("combatEnd", () => {
+    // Bar is combat-only — hide it outright when combat ends
+    _hideBar();
+  });
 }
 
 /* -------------------------------------------- */
@@ -227,6 +253,9 @@ function _screenToWorld(clientX, clientY) {
 function _showBar(token) {
   _hideBar(); // Only one bar at a time
 
+  // Combat bar only exists during an active combat encounter
+  if (!game.combat) return;
+
   const actor = token.actor;
   const bar = document.createElement("div");
   bar.className = "cne-token-action-bar";
@@ -246,7 +275,8 @@ function _showBar(token) {
 
   // === ATTACK stat: level + highest primary attack bonus ===
   const attacks = actor.items.filter(i => i.type === 'attack');
-  const primaryAttacks = attacks.filter(a => (a.getFlag?.(MODULE_ID, 'attackType') || 'primary') === 'primary');
+  const primaryAttacks = attacks.filter(a => (a.getFlag?.(MODULE_ID, 'attackType') || 'primary') === 'primary'
+    && a.getFlag?.('cypher-cool-items', 'data')?.attackType !== 'special');
   let highestAttackBonus = 0;
   for (const atk of primaryAttacks) {
     const cciData = atk.getFlag?.('cypher-cool-items', 'data') || {};
@@ -360,6 +390,49 @@ function _showBar(token) {
     actionsRow.appendChild(btn);
   }
 
+  /* === SPECIAL ATTACK — right of ATTACK, only when the NPC has CCI special attacks === */
+  const specialAttacks = actor.items.filter(i => i.type === "attack"
+    && i.getFlag?.("cypher-cool-items", "data")?.attackType === "special");
+  if (specialAttacks.length) {
+    const allCooling = specialAttacks.every(a => {
+      const cd = a.getFlag?.("cypher-cool-items", "data") || {};
+      return cd.cooldownEnabled === true && (Number(cd.cooldownRemaining) || 0) > 0;
+    });
+
+    const spBtn = document.createElement("button");
+    spBtn.type = "button";
+    spBtn.className = `cne-token-action cne-token-action--special${allCooling ? " cne-token-disabled" : ""}`;
+    spBtn.dataset.action = "special";
+    spBtn.title = game.i18n.localize("CNE.TokenHud.SpecialAttackTitle");
+    spBtn.innerHTML = `<i class="fa-solid fa-bolt"></i>`;
+    if (!allCooling) {
+      spBtn.addEventListener("click", (ev) => _onActionClick(ev, token, "special"));
+    }
+    // insert right after the ATTACK button
+    const attackBtn = actionsRow.querySelector(".cne-token-action--attack");
+    attackBtn?.after(spBtn);
+  }
+
+  /* === END TURN (only while this NPC is a combatant in the active combat) === */
+  const combatant = game.combat?.combatants.find(c => c.actor?.id === actor.id);
+  if (combatant) {
+    const isTurn = game.combat.combatant?.id === combatant.id;
+
+    const sep = document.createElement("span");
+    sep.className = "cne-token-action-sep";
+    sep.setAttribute("aria-hidden", "true");
+    actionsRow.appendChild(sep);
+
+    const endBtn = document.createElement("button");
+    endBtn.type = "button";
+    endBtn.className = `cne-token-action cne-token-action--endturn${isTurn ? " cne-turn-active" : ""}`;
+    endBtn.dataset.action = "endturn";
+    endBtn.title = game.i18n.localize("CNE.TokenHud.EndTurnTitle");
+    endBtn.innerHTML = `<i class="fa-solid fa-hourglass-end"></i><span>${game.i18n.localize("CNE.TokenHud.EndTurn")}</span>`;
+    endBtn.addEventListener("click", (ev) => _onActionClick(ev, token, "endturn"));
+    actionsRow.appendChild(endBtn);
+  }
+
   bar.appendChild(actionsRow);
 
   const overlay = _overlay();
@@ -421,10 +494,52 @@ function _onActionClick(event, token, action) {
     case "attack":
       _doAttack(actor);
       break;
+    case "special":
+      _doSpecialAttack(actor);
+      break;
     case "defense":
       _doDefense(actor);
       break;
+    case "endturn":
+      _doEndTurn(token);
+      break;
   }
+}
+
+/* -------------------------------------------- */
+/*  END TURN                                    */
+/* -------------------------------------------- */
+
+/**
+ * End this NPC's turn by advancing the active combat encounter.
+ * GM only — warns when there is no combat, the NPC is not a combatant,
+ * or it is not this NPC's turn yet.
+ * @param {Token} token
+ */
+async function _doEndTurn(token) {
+  const combat = game.combat;
+  if (!combat) {
+    ui.notifications.warn(game.i18n.localize("CNE.TokenHud.NoCombat"));
+    return;
+  }
+
+  const combatant = combat.combatants.find(c => c.actor?.id === token.actor?.id);
+  if (!combatant) {
+    ui.notifications.warn(game.i18n.localize("CNE.TokenHud.NotInCombat"));
+    return;
+  }
+
+  if (!game.user.isGM) {
+    ui.notifications.warn(game.i18n.localize("CNE.TokenHud.GmOnlyEndTurn"));
+    return;
+  }
+
+  if (combat.combatant?.id !== combatant.id) {
+    ui.notifications.warn(game.i18n.localize("CNE.TokenHud.NotYourTurn"));
+    return;
+  }
+
+  await combat.nextTurn();
 }
 
 /* -------------------------------------------- */
@@ -731,9 +846,13 @@ async function _doAttack(actor) {
     return;
   }
 
-  // Split into primary / secondary
-  const primary   = attacks.filter(a => (a.getFlag?.(MODULE_ID, "attackType") || "primary") === "primary");
-  const secondary = attacks.filter(a => (a.getFlag?.(MODULE_ID, "attackType") || "primary") === "secondary");
+  // Split into primary / secondary / special.
+  // CCI "Special Attack" type is pulled out of the normal groups into its own
+  // SPECIAL ATTACKS section at the bottom (same rule as the sheet's Special space).
+  const special   = attacks.filter(a => a.getFlag?.("cypher-cool-items", "data")?.attackType === "special");
+  const normal    = attacks.filter(a => !special.includes(a));
+  const primary   = normal.filter(a => (a.getFlag?.(MODULE_ID, "attackType") || "primary") === "primary");
+  const secondary = normal.filter(a => (a.getFlag?.(MODULE_ID, "attackType") || "primary") === "secondary");
 
   // Close any existing dropdown
   _closeAttackDropdown();
@@ -781,6 +900,24 @@ async function _doAttack(actor) {
     }
   }
 
+  // --- SPECIAL ATTACKS (cooldown-enabled) — hidden unless any exist ---
+  if (special.length) {
+    if (primary.length || secondary.length) {
+      const sep = document.createElement("div");
+      sep.className = "cne-attack-dropdown-separator";
+      dd.appendChild(sep);
+    }
+
+    const header = document.createElement("div");
+    header.className = "cne-attack-dropdown-header cne-special-attacks-header";
+    header.innerHTML = `<i class="fa-solid fa-hourglass-half"></i> ${game.i18n.localize("CNE.TokenHud.SpecialAttacks") || "Special Attacks"}`;
+    dd.appendChild(header);
+
+    for (const item of special) {
+      dd.appendChild(_makeAttackRow(item));
+    }
+  }
+
   // Close on click outside
   const onDocClick = (e) => {
     if (!dd.contains(e.target) && e.target !== attackBtn) {
@@ -798,6 +935,54 @@ async function _doAttack(actor) {
   requestAnimationFrame(() => dd.classList.add("cne-open"));
 }
 
+/**
+ * Build and show the SPECIAL ATTACK dropdown below the SPECIAL button.
+ * Only CCI "Special Attack" type items are listed. Rows on cooldown are greyed
+ * out by _makeAttackRow; if every special attack is cooling the button itself
+ * is disabled at build time, so this dropdown only opens when at least one is ready.
+ */
+async function _doSpecialAttack(actor) {
+  const special = actor.items.filter(i => i.type === "attack"
+    && i.getFlag?.("cypher-cool-items", "data")?.attackType === "special");
+  if (!special.length) {
+    ui.notifications.warn(game.i18n.localize("CNE.TokenHud.NoSpecialAttacks"));
+    return;
+  }
+
+  // Close any existing dropdown
+  _closeAttackDropdown();
+
+  const spBtn = _activeBar?.querySelector('.cne-token-action--special');
+  if (!spBtn) return;
+
+  const btnRect = spBtn.getBoundingClientRect();
+
+  const dd = document.createElement("div");
+  dd.className = "cne-attack-dropdown";
+  dd.style.left = `${btnRect.left}px`;
+  dd.style.top  = `${btnRect.bottom + 4}px`;
+
+  const header = document.createElement("div");
+  header.className = "cne-attack-dropdown-header cne-special-attacks-header";
+  header.innerHTML = `<i class="fa-solid fa-bolt"></i> ${game.i18n.localize("CNE.TokenHud.SpecialAttacks") || "Special Attacks"}`;
+  dd.appendChild(header);
+
+  for (const item of special) {
+    dd.appendChild(_makeAttackRow(item));
+  }
+
+  const onDocClick = (e) => {
+    if (!dd.contains(e.target) && e.target !== spBtn) {
+      _closeAttackDropdown();
+    }
+  };
+  document.addEventListener("pointerdown", onDocClick, { once: true });
+
+  _attackDropdown = dd;
+  document.body.appendChild(dd);
+  requestAnimationFrame(() => dd.classList.add("cne-open"));
+}
+
 function _makeAttackRow(item) {
   const row = document.createElement("button");
   row.type = "button";
@@ -809,6 +994,12 @@ function _makeAttackRow(item) {
   const level = cciData.level ?? native.level ?? '';
   const damage = cciData.damage || native.damage || '';
   const attackBonus = cciData.attackBonus ?? native.attackBonus ?? '';
+
+  // === COOLDOWN state ===
+  const cooldownOn = cciData.cooldownEnabled === true;
+  const cooldownRemaining = Number(cciData.cooldownRemaining) || 0;
+  const onCooldown = cooldownOn && cooldownRemaining > 0;
+  if (onCooldown) row.classList.add('cne-attack-cooling');
 
   // Special abilities (icons)
   const specialAbilities = cciData.specialAbilities || [];
@@ -834,6 +1025,9 @@ function _makeAttackRow(item) {
     const sign = attackBonus > 0 ? '+' : '';
     statsHtml.push(`<span class="cne-attack-dd-stat cne-attack-dd-bonus">${sign}${attackBonus}</span>`);
   }
+  if (onCooldown) {
+    statsHtml.push(`<span class="cne-attack-dd-stat cne-attack-dd-cooldown" title="Cooldown"><i class="fa-solid fa-hourglass-half"></i> ${cooldownRemaining}</span>`);
+  }
 
   row.innerHTML = `
     <img src="${item.img || "icons/svg/sword.svg"}" alt="" class="cne-attack-dd-item-img">
@@ -846,6 +1040,10 @@ function _makeAttackRow(item) {
   `;
   row.addEventListener("click", async () => {
     _closeAttackDropdown();
+    if (onCooldown) {
+      ui.notifications.warn(`"${item.name}" is recharging — ${cooldownRemaining} turn(s) left.`);
+      return;
+    }
     await _rollAttackItem(item);
   });
   return row;
@@ -865,10 +1063,23 @@ const _pendingResistRolls = new Map();
 let _chatHookRegistered = false;
 
 async function _rollAttackItem(item) {
+  // === Cooldown block — applies to both dropdown and single-attack paths ===
+  const cdData = item.getFlag?.('cypher-cool-items', 'data') || {};
+  const cdRemaining = Number(cdData.cooldownRemaining) || 0;
+  if (cdData.cooldownEnabled === true && cdRemaining > 0) {
+    ui.notifications.warn(`"${item.name}" is recharging — ${cdRemaining} turn(s) left.`);
+    return;
+  }
+
   const targets = Array.from(game.user.targets);
   if (!targets.length) {
     ui.notifications.warn("No targets selected. Use the TARGET button first.");
     return;
+  }
+
+  // === Cooldown: start recharge countdown (CCI listens on this hook) ===
+  if (Hooks.events?.['cciAttackUsed']?.length) {
+    Hooks.callAll('cciAttackUsed', item);
   }
 
   // Gather attack data from CCI flags first, then native
@@ -1170,6 +1381,11 @@ function _showDamageDialog(ctx) {
   const dmgMatch = String(damage).match(/\d+/);
   const baseDamage = dmgMatch ? parseInt(dmgMatch[0], 10) : 0;
 
+  // Armor reduction declared on the attack (CCI ARMOR REDUCTION, 0-5) —
+  // the GM applies damage manually here, so surface it as a hint.
+  const cciData = attackItem?.getFlag?.('cypher-cool-items', 'data') ?? {};
+  const armorRed = Math.max(0, Math.min(5, Number(cciData.armorReduction) || 0));
+
   // Collect specials + effects
   const specials = _collectSpecials(attackItem);
   const effects = _collectEffects(attackItem);
@@ -1207,6 +1423,7 @@ function _showDamageDialog(ctx) {
         <span class="cne-dmg-amount-label">Amount</span>
         <input type="number" class="cne-dmg-amount-input" id="cne-dmg-amount" value="${baseDamage}" min="0">
       </div>
+      ${armorRed > 0 ? `<div class="cne-dmg-armor-red">🛡 Armor Reduction — this attack ignores ${armorRed} point${armorRed > 1 ? 's' : ''} of the target's armor</div>` : ''}
       <div class="cne-dmg-pools">
         <label class="cne-dmg-pool"><input type="radio" name="cneDmgType" value="might" checked><span>⚔ Might</span></label>
         <label class="cne-dmg-pool"><input type="radio" name="cneDmgType" value="speed"><span>🏃 Speed</span></label>

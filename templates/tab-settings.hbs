@@ -145,6 +145,25 @@
       </div>
     </fieldset>
 
+    <fieldset class="cne-panel cne-transfer-panel">
+      <legend class="cne-ribbon">{{localize "CNE.Transfer.Title"}}</legend>
+      <p class="cne-hint">{{localize "CNE.Transfer.Hint"}}</p>
+      {{#if editable}}
+      <div class="cne-transfer-actions">
+        <button type="button" class="cne-btn cne-transfer-btn" data-npc-import
+                data-tooltip="CNE.Transfer.Import" aria-label="{{localize 'CNE.Transfer.Import'}}">
+          <i class="fa-solid fa-file-import" inert></i> {{localize "CNE.Transfer.Import"}}
+        </button>
+        <button type="button" class="cne-btn cne-transfer-btn" data-action="npcExport"
+                data-tooltip="CNE.Transfer.Export" aria-label="{{localize 'CNE.Transfer.Export'}}">
+          <i class="fa-solid fa-file-export" inert></i> {{localize "CNE.Transfer.Export"}}
+        </button>
+      </div>
+      <input type="file" class="cne-npc-file" accept=".json,application/json" hidden
+             aria-label="{{localize 'CNE.Transfer.Import'}}">
+      {{/if}}
+    </fieldset>
+
     <fieldset class="cne-panel">
       <legend class="cne-ribbon">{{localize "CNE.SettingsTab.Module"}}</legend>
       <p class="cne-hint">{{localize "CNE.SettingsTab.ModuleInfo"}}</p>

@@ -13,6 +13,9 @@
 
 import { MODULE_ID, MODULE_PATH, ITEM_GROUP_BY_TYPE, PC_ONLY_ITEM_TYPES, TOGGLED_SECTIONS } from "./constants.mjs";
 import { CypherAdapter } from "./cypher-adapter.mjs";
+import { DOSSIER_SECTIONS, extractDossierData, camelize } from "./dossier.mjs";
+import { MONSTER_SECTIONS, extractMonsterData, monsterFlagKey } from "./monster.mjs";
+import { buildNpcExport, applyNpcImport } from "./importer.mjs";
 
 const { ActorSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -40,7 +43,12 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       itemChat: CypherNpcEleganceSheet.#onItemChat,
       toggleAttackType: CypherNpcEleganceSheet.#onToggleAttackType,
       journalDelete: CypherNpcEleganceSheet.#onJournalDelete,
-      copyUuid: CypherNpcEleganceSheet.#onCopyUuid
+      copyUuid: CypherNpcEleganceSheet.#onCopyUuid,
+      dossierListAdd: CypherNpcEleganceSheet.#onDossierListAdd,
+      dossierListRemove: CypherNpcEleganceSheet.#onDossierListRemove,
+      assetAdd: CypherNpcEleganceSheet.#onAssetAdd,
+      assetRemove: CypherNpcEleganceSheet.#onAssetRemove,
+      npcExport: CypherNpcEleganceSheet.#onNpcExport
     }
   };
 
@@ -131,7 +139,6 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       sizeChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.Size", ["Tiny", "Small", "Medium", "Large", "Huge", "Gigantic"]),
       bodyTypeChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.BodyType", ["Slim", "Average", "Athletic", "Stocky", "Heavy", "Massive"]),
       genderChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.Gender", ["Male", "Female", "Other"]),
-      demeanorChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.Demeanor", ["Calm", "Friendly", "Nervous", "Aggressive", "Aloof", "Curious", "Menacing"]),
       fitChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.Fit", ["Cover", "Contain", "Fill"]),
       orientationChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.Orientation", ["Normal", "FlipH", "FlipV", "FlipBoth"]),
       alignChoices: CypherNpcEleganceSheet.#choices("CNE.Choices.Align", ["Center", "Top", "Bottom", "Left", "Right"]),
@@ -153,12 +160,63 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
 
     // Enriched HTML for the prose-mirror fields and read-only views.
     const enrichment = { secrets: actor.isOwner, relativeTo: actor };
-    context.enrichedDescription = await TextEditor.enrichHTML(A.getDescription(actor), enrichment);
     context.enrichedNotes = await TextEditor.enrichHTML(A.getNotes(actor), enrichment);
+
+    // NPC dossier (Steelbound V2 layout) or monster stats (enemy sheet layout),
+    // depending on the NPC type. Bake values into the page/tab defs so the
+    // template stays a dumb loop. Active page persists across submitOnChange
+    // re-renders via this._dossierPage / this._monsterPage.
+    // NB: assign to dossierTabs/dossierPages — `tabs` is the sheet's own nav!
+    if (flags.npcType === "monster") {
+      const monster = this._prepareMonsterSections(flags);
+      context.monsterTabs = monster.tabs;
+      context.monsterPages = monster.pages;
+      context.monsterAttacks = monster.attacks;
+    } else {
+      const dossier = this._prepareDossierSections(flags);
+      context.dossierTabs = dossier.tabs;
+      context.dossierPages = dossier.pages;
+    }
 
     // Item groups (sorted, archived filtered out).
     context.itemGroups = this._prepareItemGroups();
-    context.equipmentSections = this._prepareEquipmentSections(context.itemGroups);
+    const equipment = this._prepareEquipmentSections(context.itemGroups);
+    context.equipmentLeft = equipment.left;
+    context.equipmentRight = equipment.right;
+
+    // EQUIPMENT tab — ASSETS: free-form list stored as newline-joined flag.
+    context.assetsList = (flags.assets ?? "")
+      .split("\n").map(s => s.trim()).filter(Boolean);
+
+    // MAIN tab — combined attack list (primary + secondary + special) for
+    // the at-a-glance attacks strip (monster type only).
+    context.mainAttacks = [
+      ...context.itemGroups.primaryAttacks,
+      ...context.itemGroups.secondaryAttacks,
+      ...context.itemGroups.specialAttacks
+    ];
+
+    // MAIN tab — ROLEPLAY SUMMARY for normal-type NPCs: a digest of the
+    // crucial persona cues so the GM gets them without opening Persona.
+    context.roleplayCues = [];
+    if (npcType === "normal") {
+      const dossierFlags = flags.dossier ?? {};
+      const cue = (key, labelKey) => {
+        const v = (dossierFlags[key] ?? "").trim();
+        return v ? { label: game.i18n.localize(labelKey), value: v } : null;
+      };
+      const traits = [dossierFlags.trait1, dossierFlags.trait2, dossierFlags.trait3]
+        .map(v => (v ?? "").trim()).filter(Boolean).join(" · ");
+      context.roleplayCues = [
+        cue("appearanceShort", "CNE.Main.CueFirstImpression"),
+        traits ? { label: game.i18n.localize("CNE.Main.CueTraits"), value: traits } : null,
+        cue("personStrangers", "CNE.Main.CueStrangers"),
+        cue("personFamiliar", "CNE.Main.CueFamiliar"),
+        cue("personMotives", "CNE.Main.CueMotive"),
+        cue("friendship", "CNE.Main.CueFriendship"),
+        cue("attractionLove", "CNE.Main.CueAttraction")
+      ].filter(Boolean);
+    }
 
     return context;
   }
@@ -168,6 +226,344 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     context = await super._preparePartContext(partId, context, options);
     if (partId in (context.tabs ?? {})) context.tab = context.tabs[partId];
     return context;
+  }
+
+  /**
+   * Override tab preparation: when the NPC type is "monster", the Persona
+   * tab is relabeled to "Monster Stats" and gets a dragon icon.
+   * @param {string} group  Tab group id.
+   * @returns {Record<string, object>}
+   */
+  _prepareTabs(group) {
+    const tabs = super._prepareTabs(group);
+    if (group === "primary") {
+      const npcType = this.document.flags?.[MODULE_ID]?.npcType;
+      if (npcType === "monster" && tabs.persona) {
+        tabs.persona.label = game.i18n.localize("CNE.Tabs.MonsterStats");
+        tabs.persona.icon = "fa-solid fa-dragon";
+      }
+    }
+    return tabs;
+  }
+
+  /**
+   * Bake the monster section/field definitions together with current flag
+   * values for the monster stats tab template. Mirrors _prepareDossierSections.
+   * The active page is remembered across re-renders via this._monsterPage.
+   * @param {object} flags  actor.flags[MODULE_ID]
+   * @returns {{tabs: object[], pages: object[], attacks: object[]}}
+   */
+  _prepareMonsterSections(flags) {
+    const monster = flags.monster ?? {};
+    const monsterLists = flags.monsterLists ?? {};
+    this._monsterPage ??= "main";
+    const activeId = this._monsterPage;
+
+    const tabs = [];
+    const pages = [];
+    for (const [i, section] of MONSTER_SECTIONS.entries()) {
+      const index = section.id === "main" ? "00" : String(i).padStart(2, "0");
+      const active = section.id === activeId;
+      tabs.push({ id: section.id, short: section.short, accent: section.accent, index, active });
+
+      const fieldMap = new Map(section.fields.map(f => {
+        const value = f.type === "list" ? (monsterLists[f.key] ?? "") : (monster[f.key] ?? "");
+        return [f.key, {
+          key: f.key,
+          label: f.label,
+          hint: f.hint,
+          wide: f.wide,
+          rows: f.rows,
+          placeholder: f.placeholder,
+          isList: f.type === "list",
+          isNumber: f.type === "number",
+          isArea: f.type === "area",
+          max: f.max ?? null,
+          name: f.type === "list"
+            ? `flags.${MODULE_ID}.monsterLists.${f.key}`
+            : `flags.${MODULE_ID}.monster.${f.key}`,
+          value,
+          items: f.type === "list"
+            ? value.split("\n").map(s => s.trim()).filter(Boolean)
+            : [],
+          editable: this.isEditable
+        }];
+      }));
+
+      pages.push({
+        id: section.id,
+        name: section.name,
+        accent: section.accent,
+        index,
+        summary: section.summary,
+        active,
+        groups: (section.groups ?? [{ name: "", keys: section.fields.map(f => f.key), dialList: false }])
+          .map(g => ({
+            name: g.name,
+            dialList: !!g.dialList,
+            fields: g.keys.map(k => fieldMap.get(k)).filter(Boolean)
+          }))
+      });
+    }
+
+    // Imported attack profiles (read-only cards) — attached to combat page
+    let attacks = [];
+    try {
+      attacks = JSON.parse(flags.monsterAttacks ?? "[]");
+    } catch { attacks = []; }
+    for (const page of pages) {
+      if (page.id === "combat") page.attacks = attacks;
+    }
+
+    // MAIN dashboard: assemble at-a-glance data for the main sub-page
+    for (const page of pages) {
+      if (page.id !== "main") continue;
+      const sys = this.document.system ?? {};
+      const lvl = sys.basic?.level ?? 1;
+      page.dashboard = {
+        level: lvl,
+        target: lvl * 3,
+        health: sys.pools?.health?.value ?? 0,
+        healthMax: sys.pools?.health?.max ?? 0,
+        damage: sys.combat?.damage ?? "",
+        armor: sys.combat?.armor ?? "",
+        tags: monster.tags ?? "",
+        hook: monster.hook ?? "",
+        notes: monster.notes ?? "",
+        role: monster.role ?? "",
+        size: monster.size ?? "",
+        faction: monster.faction ?? "",
+        appearanceShort: monster.appearanceShort ?? "",
+        motive: monster.motive ?? "",
+        environment: monster.environment ?? "",
+        combatSummary: monster.combat ?? "",
+        mightDefense: monster.mightDefense ?? "",
+        speedDefense: monster.speedDefense ?? "",
+        initiativeLevel: monster.initiativeLevel ?? "",
+        perceptionLevel: monster.perceptionLevel ?? "",
+        weaknesses: monster.weaknesses ?? ""
+      };
+    }
+
+    return { tabs, pages, attacks };
+  }
+
+  /**
+   * Import a filled Cypher Enemy Sheet HTML file into this actor.
+   * Scalar values land in flags…monster, list values in flags…monsterLists,
+   * attack profiles in flags…monsterAttacks, and a handful of keys
+   * additionally update native actor fields (name, level, health, damage,
+   * armor). Empty values are skipped so a half-filled sheet never wipes data.
+   * @param {string} htmlText  Full text of the enemy sheet .html file.
+   */
+  async _importMonsterHtml(htmlText) {
+    const doc = new DOMParser().parseFromString(htmlText, "text/html");
+    if (doc.querySelector("parsererror")) {
+      ui.notifications.warn(game.i18n.localize("CNE.Dossier.ImportNotDossier"));
+      return;
+    }
+
+    const { scalars, lists, attacks } = extractMonsterData(doc);
+    if (!Object.keys(scalars).length && !Object.keys(lists).length && !attacks.length) {
+      ui.notifications.warn(game.i18n.localize("CNE.Dossier.ImportNotDossier"));
+      return;
+    }
+
+    const flagUpdate = {};
+    const nativeUpdate = {};
+
+    for (const [rawKey, value] of Object.entries(scalars)) {
+      const flagKey = monsterFlagKey(rawKey);
+      if (flagKey === null) {
+        // Native actor field
+        switch (rawKey) {
+          case "name":
+            nativeUpdate.name = value;
+            break;
+          case "level": {
+            const lvl = Number(value);
+            if (Number.isFinite(lvl)) nativeUpdate["system.basic.level"] = lvl;
+            break;
+          }
+          case "health-max": {
+            const hp = Number(value);
+            if (Number.isFinite(hp) && hp > 0) {
+              nativeUpdate["system.pools.health.max"] = hp;
+              nativeUpdate["system.pools.health.value"] = hp;
+            }
+            break;
+          }
+          case "health-current": {
+            const hp = Number(value);
+            if (Number.isFinite(hp)) nativeUpdate["system.pools.health.value"] = hp;
+            break;
+          }
+          case "damage":
+            if (value) nativeUpdate["system.combat.damage"] = Number(value) || value;
+            break;
+          case "armor":
+            if (value) nativeUpdate["system.combat.armor"] = Number(value) || value;
+            break;
+          case "movement":
+            flagUpdate[`flags.${MODULE_ID}.movement`] = value;
+            break;
+        }
+      } else {
+        flagUpdate[`flags.${MODULE_ID}.monster.${flagKey}`] = value;
+      }
+    }
+
+    for (const [key, items] of Object.entries(lists)) {
+      flagUpdate[`flags.${MODULE_ID}.monsterLists.${key}`] = items.join("\n");
+    }
+
+    if (attacks.length) {
+      flagUpdate[`flags.${MODULE_ID}.monsterAttacks`] = JSON.stringify(attacks);
+    }
+
+    if (Object.keys(nativeUpdate).length) await this.document.update(nativeUpdate);
+    if (Object.keys(flagUpdate).length) await this.document.update(flagUpdate);
+    ui.notifications.info(game.i18n.localize("CNE.Monster.ImportDone"));
+    this.render();
+  }
+
+  /**
+   * Bake the dossier section/field definitions together with current flag
+   * values for the persona tab template. Produces a tab strip (one pill per
+   * dossier page) plus one page object per section with grouped fields.
+   * The active page is remembered across re-renders via this._dossierPage.
+   * @param {object} flags  actor.flags[MODULE_ID]
+   * @returns {{tabs: object[], pages: object[]}}
+   */
+  _prepareDossierSections(flags) {
+    const dossier = flags.dossier ?? {};
+    const dossierLists = flags.dossierLists ?? {};
+    this._dossierPage ??= "portrait";
+    const activeId = this._dossierPage;
+
+    const tabs = [];
+    const pages = [];
+    for (const [i, section] of DOSSIER_SECTIONS.entries()) {
+      const index = String(i + 1).padStart(2, "0");
+      const active = section.id === activeId;
+      tabs.push({ id: section.id, short: section.short, accent: section.accent, index, active });
+
+      const fieldMap = new Map(section.fields.map(f => {
+        const value = f.type === "list" ? (dossierLists[f.key] ?? "") : (dossier[f.key] ?? "");
+        return [f.key, {
+          key: f.key,
+          label: f.label,
+          hint: f.hint,
+          wide: f.wide,
+          rows: f.rows,
+          placeholder: f.placeholder,
+          isList: f.type === "list",
+          isDial: f.type === "dial",
+          isArea: f.type === "area",
+          name: f.type === "list"
+            ? `flags.${MODULE_ID}.dossierLists.${f.key}`
+            : `flags.${MODULE_ID}.dossier.${f.key}`,
+          value,
+          items: f.type === "list"
+            ? value.split("\n").map(s => s.trim()).filter(Boolean)
+            : [],
+          editable: this.isEditable
+        }];
+      }));
+
+      pages.push({
+        id: section.id,
+        name: section.name,
+        accent: section.accent,
+        index,
+        summary: section.summary,
+        active,
+        groups: (section.groups ?? [{ name: "", keys: section.fields.map(f => f.key), dialList: false }])
+          .map(g => ({
+            name: g.name,
+            dialList: !!g.dialList,
+            fields: g.keys.map(k => fieldMap.get(k)).filter(Boolean)
+          }))
+      });
+    }
+
+    return { tabs, pages };
+  }
+
+  /**
+   * Import a filled Steelbound NPC Dossier HTML file into this actor.
+   * Scalar values land in flags…dossier, list values in flags…dossierLists
+   * (one item per line), and a handful of mechanics keys additionally
+   * update native actor fields (name, level, health, damage, movement).
+   * Empty values are skipped so a half-filled template never wipes data.
+   * @param {string} htmlText  Full text of the dossier .html file.
+   */
+  async _importDossierHtml(htmlText) {
+    const doc = new DOMParser().parseFromString(htmlText, "text/html");
+    const hasDossierJson = !!doc.querySelector('script#dossier-data[type="application/json"]');
+    if (doc.querySelector("parsererror") || (!doc.querySelector("[data-save]") && !hasDossierJson)) {
+      ui.notifications.warn(game.i18n.localize("CNE.Dossier.ImportNotDossier"));
+      return;
+    }
+    const { scalars, lists } = extractDossierData(doc);
+    const update = {};
+    let scalarCount = 0;
+
+    for (const [rawKey, value] of Object.entries(scalars)) {
+      const key = camelize(rawKey);
+      update[`flags.${MODULE_ID}.dossier.${key}`] = value;
+      scalarCount++;
+      // Native-field sync for the handful of mechanics keys.
+      switch (rawKey) {
+        case "npc-name":
+          update["name"] = value;
+          break;
+        case "npc-role":
+          update[`flags.${MODULE_ID}.role`] = value;
+          break;
+        case "stat-level": {
+          const m = value.match(/\d+/);
+          if (m) update["system.basic.level"] = Number(m[0]);
+          break;
+        }
+        case "stat-health": {
+          const m = value.match(/-?\d+/);
+          if (m) update["system.pools.health.max"] = Number(m[0]);
+          break;
+        }
+        case "stat-damage": {
+          const m = value.match(/-?\d+/);
+          if (m) update["system.combat.damage"] = Number(m[0]);
+          break;
+        }
+        case "stat-movement": {
+          const m = value.match(/immediate|very\s*long|long|short/i);
+          if (m) {
+            const normalized = m[0].toLowerCase().replace(/\s+/g, "");
+            const flagValue = { immediate: "Immediate", short: "Short", long: "Long", verylong: "VeryLong" }[normalized];
+            if (flagValue) update[`flags.${MODULE_ID}.movement`] = flagValue;
+          }
+          break;
+        }
+      }
+    }
+
+    let listCount = 0;
+    for (const [key, items] of Object.entries(lists)) {
+      update[`flags.${MODULE_ID}.dossierLists.${key}`] = items.join("\n");
+      listCount++;
+    }
+
+    if (!scalarCount && !listCount) {
+      ui.notifications.warn(game.i18n.localize("CNE.Dossier.ImportEmpty"));
+      return;
+    }
+
+    await this.document.update(update);
+    ui.notifications.info(game.i18n.format("CNE.Dossier.ImportDone", {
+      scalars: scalarCount,
+      lists: listCount
+    }));
   }
 
   /**
@@ -245,6 +641,7 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     for (const key of Object.values(ITEM_GROUP_BY_TYPE)) groups[key] = [];
     groups.primaryAttacks = [];
     groups.secondaryAttacks = [];
+    groups.specialAttacks = [];
     groups.defenses = [];
 
     for (const item of this.document.items) {
@@ -258,6 +655,12 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
         continue;
       }
       if (group === "attacks") {
+        // CCI "Special Attack" type gets its own space and wins over the sheet flag
+        const cciType = item.getFlag?.("cypher-cool-items", "data")?.attackType;
+        if (cciType === "special") {
+          groups.specialAttacks.push(this.#prepareItemRow(item, "special"));
+          continue;
+        }
         const type = item.getFlag?.(MODULE_ID, "attackType") || "primary";
         const target = type === "secondary" ? groups.secondaryAttacks
                      : type === "defense"  ? groups.defenses
@@ -279,28 +682,31 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
 
   /**
    * Build the Equipment tab sections, honoring the NPC's native toggles.
+   * Two-column layout: equipment on the left; armor, ammo, cyphers and the
+   * remaining toggled sections on the right.
    * @param {Record<string, object[]>} groups
-   * @returns {{key: string, type: string, label: string, items: object[]}[]}
+   * @returns {{left: object[], right: object[]}}
    */
   _prepareEquipmentSections(groups) {
     const toggles = CypherAdapter.getEquipmentToggles(this.document);
-    const sections = [{
+    const left = [{
       key: "equipment",
       type: "equipment",
       label: game.i18n.localize("CNE.Sections.equipment"),
       items: groups.equipment
     }];
+    const right = [];
     for (const key of TOGGLED_SECTIONS) {
       const toggle = toggles[key];
       if (!toggle?.active) continue;
-      sections.push({
+      right.push({
         key,
         type: this.#itemTypeForSection(key),
         label: toggle.label?.trim() || game.i18n.localize(`CNE.Sections.${key}`),
         items: groups[key] ?? []
       });
     }
-    return sections;
+    return { left, right };
   }
 
   /** Map an equipment-section key back to its item type. */
@@ -430,6 +836,7 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       row.attackType = attackType;
       row.attackIcon = attackType === "secondary" ? "fa-wand-magic-sparkles"
                      : attackType === "defense"  ? "fa-shield-halved"
+                     : attackType === "special"  ? "fa-bolt"
                      : "fa-crosshairs";
     }
     return row;
@@ -490,6 +897,9 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
           item?.sheet.render(true);
         });
       }
+
+      // Left-click on a listed item opens its item card (sheet).
+      this._bindItemCardOpen(combatTab);
 
       /* ---------- Active defense checkbox (default + custom) ---------- */
       for (const chk of combatTab.querySelectorAll('.cne-defense-checkbox')) {
@@ -588,7 +998,21 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
                 // Armor/ability already on actor — nothing to move, just show in defenses
                 return;
               }
+              // Special zone only accepts attacks — marks the item as CCI "Special Attack"
+              if (zone === 'special') {
+                if (item.type !== 'attack') {
+                  ui.notifications.warn(game.i18n.localize('CNE.Warnings.SpecialDropBlocked'));
+                  return;
+                }
+                await item.setFlag('cypher-cool-items', 'data.attackType', 'special');
+                return;
+              }
               if (item.type === 'attack') {
+                // Moving out of the Special space clears the CCI special type
+                const cciData = item.getFlag?.('cypher-cool-items', 'data') || {};
+                if (cciData.attackType === 'special') {
+                  await item.unsetFlag('cypher-cool-items', 'data.attackType');
+                }
                 const current = item.getFlag(MODULE_ID, 'attackType') || 'primary';
                 if (current !== zone) {
                   await item.setFlag(MODULE_ID, 'attackType', zone);
@@ -631,6 +1055,79 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
             tooltip.classList.remove('cne-visible');
           });
         }
+      }
+    }
+
+    /* ---------- Equipment tab: explicit click handlers ----------
+     * Core action delegation fails on dynamically-rendered tab parts (same
+     * issue as the combat tab's delete fallback). Wire every equipment
+     * button directly: chat, drop, edit, delete. */
+    const equipmentTab = this.element.querySelector('.tab[data-tab="equipment"]');
+    if (equipmentTab) {
+      // Left-click on a listed item opens its item card (sheet).
+      this._bindItemCardOpen(equipmentTab);
+
+      // Post to chat
+      for (const btn of equipmentTab.querySelectorAll('[data-action="itemChat"]')) {
+        btn.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const id = btn.closest('[data-item-id]')?.dataset.itemId;
+          const item = id ? this.document.items.get(id) : undefined;
+          if (!item) return;
+          const description = await TextEditor.enrichHTML(CypherAdapter.getItemDescription(item), {
+            secrets: item.isOwner,
+            relativeTo: item
+          });
+          await ChatMessage.create({
+            speaker: ChatMessage.getSpeaker({ actor: this.document }),
+            content: `<div class="cne-chat-card"><header class="cne-chat-card-header"><img src="${item.img}" alt="" width="32" height="32"><h3>${foundry.utils.escapeHTML(item.name)}</h3></header>${description}</div>`
+          });
+        });
+      }
+
+      // Edit — open the item's own sheet
+      for (const btn of equipmentTab.querySelectorAll('[data-action="itemEdit"]')) {
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const id = btn.closest('[data-item-id]')?.dataset.itemId;
+          const item = id ? this.document.items.get(id) : undefined;
+          item?.sheet.render(true);
+        });
+      }
+
+      // Delete with confirmation
+      for (const btn of equipmentTab.querySelectorAll('[data-action="itemDelete"]')) {
+        btn.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!this.isEditable) return;
+          const id = btn.closest('[data-item-id]')?.dataset.itemId;
+          const item = id ? this.document.items.get(id) : undefined;
+          if (!item) return;
+          const confirmed = await foundry.applications.api.DialogV2.confirm({
+            window: { title: game.i18n.localize('CNE.Items.DeleteTitle') },
+            content: `<p>${game.i18n.format('CNE.Items.DeleteConfirm', { name: foundry.utils.escapeHTML(item.name) })}</p>`,
+            modal: true,
+            rejectClose: false
+          });
+          if (!confirmed) return;
+          await item.delete();
+        });
+      }
+
+      // Drop — transfer dialog (player or world items)
+      for (const btn of equipmentTab.querySelectorAll('[data-action="itemDrop"]')) {
+        btn.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!this.isEditable) return;
+          const id = btn.closest('[data-item-id]')?.dataset.itemId;
+          const item = id ? this.document.items.get(id) : undefined;
+          if (!item) return;
+          this._showDropDialog(item);
+        });
       }
     }
 
@@ -696,6 +1193,151 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
         });
       }
     }
+
+    /* ---------- Dossier page tabs: client-side switch, no re-render ---------- */
+    this._dossierPage ??= "portrait";
+    const dossierTabs = this.element.querySelector(".cne-dossier-tabs");
+
+    /* Dossier textareas auto-grow to their content — no fixed-height boxes
+     * with vertical scrollbars. Covers dossier fields AND the legacy quick
+     * notes (.cne-textarea). Bound once per sheet element (AppV2 reuses
+     * the element across re-renders); the sizing pass itself runs on every
+     * render, and hidden dossier pages are grown when first shown. */
+    const growTextarea = (ta) => {
+      ta.style.height = "auto";
+      ta.style.height = `${ta.scrollHeight}px`;
+    };
+    const AUTOGROW_SEL = "textarea.cne-dinput, textarea.cne-textarea";
+    const growVisibleTextareas = (root = this.element) => {
+      for (const ta of root.querySelectorAll(AUTOGROW_SEL)) {
+        if (ta.offsetParent) growTextarea(ta);
+      }
+    };
+    if (!this._autogrowBound) {
+      this._autogrowBound = true;
+      this.element.addEventListener("input", (ev) => {
+        if (ev.target.matches?.("textarea.cne-dinput, textarea.cne-textarea")) growTextarea(ev.target);
+      });
+    }
+    requestAnimationFrame(growVisibleTextareas);
+
+    if (dossierTabs) {
+      dossierTabs.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-dossier-tab]");
+        if (!btn || btn.classList.contains("active")) return;
+        this._dossierPage = btn.dataset.dossierTab;
+        for (const b of dossierTabs.querySelectorAll("[data-dossier-tab]")) {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        }
+        for (const page of this.element.querySelectorAll("[data-dossier-page]")) {
+          page.hidden = page.dataset.dossierPage !== this._dossierPage;
+          if (!page.hidden) growVisibleTextareas(page);
+        }
+      });
+    }
+
+    /* ---------- Dossier lists: Enter in the add-input triggers Add ---------- */
+    for (const addInput of this.element.querySelectorAll(".cne-list-addinput")) {
+      addInput.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          addInput.closest("[data-list-key]")?.querySelector("[data-action='dossierListAdd']")?.click();
+        }
+      });
+    }
+
+    /* ---------- ASSETS: Enter in the add-input triggers Add ---------- */
+    const assetsInput = this.element.querySelector(".cne-assets-input");
+    if (assetsInput) {
+      assetsInput.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          assetsInput.closest(".cne-assets-section")?.querySelector("[data-action='assetAdd']")?.click();
+        }
+      });
+    }
+
+    /* ---------- Monster stats page tabs: client-side switch ---------- */
+    this._monsterPage ??= "main";
+    const monsterTabs = this.element.querySelector(".cne-monster-tabs");
+    if (monsterTabs) {
+      monsterTabs.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-monster-tab]");
+        if (!btn || btn.classList.contains("active")) return;
+        this._monsterPage = btn.dataset.monsterTab;
+        for (const b of monsterTabs.querySelectorAll("[data-monster-tab]")) {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        }
+        for (const page of this.element.querySelectorAll("[data-monster-page]")) {
+          page.hidden = page.dataset.monsterPage !== this._monsterPage;
+        }
+      });
+    }
+
+    /* ---------- Monster import: parse a filled Enemy Sheet HTML file ---------- */
+    const monsterImportBtn = this.element.querySelector("[data-monster-import]");
+    const monsterImportFile = this.element.querySelector(".cne-monster-file");
+    if (monsterImportBtn && monsterImportFile && this.isEditable) {
+      monsterImportBtn.addEventListener("click", () => monsterImportFile.click());
+      monsterImportFile.addEventListener("change", async () => {
+        const file = monsterImportFile.files?.[0];
+        monsterImportFile.value = "";
+        if (!file) return;
+        try {
+          const text = await file.text();
+          await this._importMonsterHtml(text);
+        } catch (err) {
+          console.error(`[${MODULE_ID}] Monster import failed:`, err);
+          ui.notifications.error(game.i18n.localize("CNE.Dossier.ImportFailed"));
+        }
+      });
+    }
+
+    /* ---------- Full-sheet JSON import (Settings tab Transfer panel) ---------- */
+    const npcImportBtn = this.element.querySelector("[data-npc-import]");
+    const npcImportFile = this.element.querySelector(".cne-npc-file");
+    if (npcImportBtn && npcImportFile && this.isEditable) {
+      npcImportBtn.addEventListener("click", () => npcImportFile.click());
+      npcImportFile.addEventListener("change", async () => {
+        const file = npcImportFile.files?.[0];
+        npcImportFile.value = ""; // allow re-importing the same file
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          const { fields, items } = await applyNpcImport(this.document, data);
+          ui.notifications.info(game.i18n.format("CNE.Transfer.ImportDone", { fields, items }));
+          this.render();
+        } catch (err) {
+          console.error(`[${MODULE_ID}] NPC import failed:`, err);
+          ui.notifications.error(game.i18n.localize(
+            err instanceof SyntaxError ? "CNE.Transfer.ImportNotJson" : "CNE.Transfer.ImportFailed"
+          ));
+        }
+      });
+    }
+
+    /* ---------- Dossier import: parse a filled Steelbound HTML file ---------- */
+    const importBtn = this.element.querySelector("[data-dossier-import]");
+    const importFile = this.element.querySelector(".cne-dossier-file");
+    if (importBtn && importFile && this.isEditable) {
+      importBtn.addEventListener("click", () => importFile.click());
+      importFile.addEventListener("change", async () => {
+        const file = importFile.files?.[0];
+        importFile.value = ""; // allow re-importing the same file
+        if (!file) return;
+        try {
+          const text = await file.text();
+          await this._importDossierHtml(text);
+        } catch (err) {
+          console.error(`[${MODULE_ID}] Dossier import failed:`, err);
+          ui.notifications.error(game.i18n.localize("CNE.Dossier.ImportFailed"));
+        }
+      });
+    }
   }
 
   /* -------------------------------------------- */
@@ -732,6 +1374,21 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     );
     targetBtn?.classList.add("active");
     targetContent?.classList.add("active");
+
+    /* Textareas inside the newly shown tab were display:none at render
+     * time (offsetParent null), so their auto-grow pass was skipped —
+     * size them now that the tab is measurable. */
+    if (targetContent) {
+      requestAnimationFrame(() => {
+        for (const ta of targetContent.querySelectorAll(
+          "textarea.cne-dinput, textarea.cne-textarea")) {
+          if (ta.offsetParent) {
+            ta.style.height = "auto";
+            ta.style.height = `${ta.scrollHeight}px`;
+          }
+        }
+      });
+    }
 
     // Scroll new tab to top
     targetContent?.scrollTo?.({ top: 0, behavior: "auto" });
@@ -794,6 +1451,16 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       return super._onDropItem(event, item);
     }
 
+    // Special zone only accepts attacks
+    if (zone === "special") {
+      if (item.type !== "attack") {
+        ui.notifications.warn(game.i18n.localize("CNE.Warnings.SpecialDropBlocked"));
+        this._lastDropZone = null;
+        return null;
+      }
+      return super._onDropItem(event, item);
+    }
+
     const isForeign = item.parent !== this.document;
     if (isForeign && PC_ONLY_ITEM_TYPES.includes(item.type)) {
       ui.notifications.warn(game.i18n.localize("CNE.Warnings.ItemTypeBlocked"));
@@ -815,7 +1482,12 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     if (zone && items?.length) {
       for (const item of items) {
         if (item.type === "attack") {
-          await item.setFlag(MODULE_ID, "attackType", zone);
+          if (zone === "special") {
+            // Special space is driven by the CCI item type, not the sheet flag
+            await item.setFlag("cypher-cool-items", "data.attackType", "special");
+          } else {
+            await item.setFlag(MODULE_ID, "attackType", zone);
+          }
         }
       }
     }
@@ -1017,10 +1689,232 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
   }
 
   /**
+   * Append an item to a dossier list flag (newline-joined string).
+   * Reads the free-text add-input inside the same list container.
+   */
+  static async #onDossierListAdd(event, target) {
+    event.preventDefault();
+    const wrap = target.closest("[data-list-key]");
+    const input = wrap?.querySelector(".cne-list-addinput");
+    const text = input?.value.trim();
+    if (!wrap || !text) return;
+    const key = wrap.dataset.listKey;
+    const ns = wrap.dataset.listNs === "monster" ? "monsterLists" : "dossierLists";
+    const current = (this.document.flags?.[MODULE_ID]?.[ns]?.[key] ?? "")
+      .split("\n").map(s => s.trim()).filter(Boolean);
+    current.push(text);
+    input.value = "";
+    await this.document.update({ [`flags.${MODULE_ID}.${ns}.${key}`]: current.join("\n") });
+  }
+
+  /** Remove one entry (by index) from a dossier or monster list flag. */
+  static async #onDossierListRemove(event, target) {
+    event.preventDefault();
+    const wrap = target.closest("[data-list-key]");
+    const key = wrap?.dataset.listKey;
+    const ns = wrap?.dataset.listNs === "monster" ? "monsterLists" : "dossierLists";
+    const index = Number(target.dataset.index);
+    if (!key || !Number.isInteger(index)) return;
+    const current = (this.document.flags?.[MODULE_ID]?.[ns]?.[key] ?? "")
+      .split("\n").map(s => s.trim()).filter(Boolean);
+    if (index < 0 || index >= current.length) return;
+    current.splice(index, 1);
+    await this.document.update({ [`flags.${MODULE_ID}.${ns}.${key}`]: current.join("\n") });
+  }
+
+  /** Append an entry to the Equipment-tab ASSETS list flag. */
+  static async #onAssetAdd(event, target) {
+    event.preventDefault();
+    const wrap = target.closest(".cne-assets-section");
+    const input = wrap?.querySelector(".cne-assets-input");
+    const text = input?.value.trim();
+    if (!text) return;
+    const current = (this.document.flags?.[MODULE_ID]?.assets ?? "")
+      .split("\n").map(s => s.trim()).filter(Boolean);
+    current.push(text);
+    input.value = "";
+    await this.document.update({ [`flags.${MODULE_ID}.assets`]: current.join("\n") });
+  }
+
+  /** Remove one entry (by index) from the ASSETS list flag. */
+  static async #onAssetRemove(event, target) {
+    event.preventDefault();
+    const index = Number(target.dataset.index);
+    if (!Number.isInteger(index)) return;
+    const current = (this.document.flags?.[MODULE_ID]?.assets ?? "")
+      .split("\n").map(s => s.trim()).filter(Boolean);
+    if (index < 0 || index >= current.length) return;
+    current.splice(index, 1);
+    await this.document.update({ [`flags.${MODULE_ID}.assets`]: current.join("\n") });
+  }
+
+  /**
+   * Export the whole sheet — stats, persona dossier, monster stats,
+   * tactics, notes and every embedded item — to a single .npc.json file.
+   * @this {CypherNpcEleganceSheet}
+   */
+  static #onNpcExport(event, target) {
+    event.preventDefault();
+    const data = buildNpcExport(this.document);
+    const slug = (this.document.name ?? "npc")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "npc";
+    saveDataToFile(JSON.stringify(data, null, 2), "application/json", `${slug}.npc.json`);
+    ui.notifications.info(game.i18n.format("CNE.Transfer.ExportDone", { name: this.document.name }));
+  }
+
+  /**
    * Resolve the item from a control inside a `[data-item-id]` row.
    * @param {HTMLElement} target
    * @returns {Item|undefined}
    */
+  /**
+   * DROP dialog for an equipment item — two choices:
+   *  1. Transfer to Player → pick an active player, item moves to their character
+   *  2. Transfer to Items   → item is cloned into the world Items sidebar
+   * In both cases the original is removed from this NPC.
+   */
+  _showDropDialog(item) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1100;display:flex;align-items:center;justify-content:center;';
+
+    const dlg = document.createElement('div');
+    dlg.style.cssText = 'background:linear-gradient(180deg,#1a1a2e,#16213e);border:1px solid #c9a227;border-radius:8px;min-width:260px;max-width:340px;box-shadow:0 8px 32px rgba(0,0,0,0.6);font-family:var(--font-primary,"Signika",sans-serif);overflow:hidden;';
+
+    const esc = (s) => { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; };
+
+    dlg.innerHTML = `
+      <div style="padding:10px 14px;background:linear-gradient(90deg,#0f3460,#1a1a2e);border-bottom:1px solid #c9a227;font-weight:600;color:#c9a227;font-size:13px;">
+        <i class="fa-solid fa-hand-holding" style="margin-right:6px;"></i>Drop — ${esc(item.name)}
+      </div>
+      <div id="cneDropBody" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="cneDropPlayer" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(15,52,96,0.3);border:1px solid #2a4a38;border-radius:6px;color:#e8e8e8;cursor:pointer;font-size:13px;font-family:inherit;text-align:left;transition:background 0.12s;">
+          <i class="fa-solid fa-user" style="color:#4a9eff;width:18px;text-align:center;"></i>
+          <span>Transfer to Player</span>
+        </button>
+        <button type="button" id="cneDropWorld" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(15,52,96,0.3);border:1px solid #2a4a38;border-radius:6px;color:#e8e8e8;cursor:pointer;font-size:13px;font-family:inherit;text-align:left;transition:background 0.12s;">
+          <i class="fa-solid fa-box-open" style="color:#c9a227;width:18px;text-align:center;"></i>
+          <span>Transfer to Items</span>
+        </button>
+        <button type="button" id="cneDropCancel" style="padding:6px 14px;background:transparent;border:1px solid #2a2a4a;border-radius:6px;color:#8a8a8a;cursor:pointer;font-size:12px;font-family:inherit;">Cancel</button>
+      </div>`;
+
+    overlay.appendChild(dlg);
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+
+    // Hover feedback
+    for (const btn of [dlg.querySelector('#cneDropPlayer'), dlg.querySelector('#cneDropWorld')]) {
+      btn.addEventListener('mouseenter', () => { btn.style.background = 'rgba(15,52,96,0.55)'; });
+      btn.addEventListener('mouseleave', () => { btn.style.background = 'rgba(15,52,96,0.3)'; });
+    }
+
+    dlg.querySelector('#cneDropCancel').addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    // ---- Transfer to world Items ----
+    dlg.querySelector('#cneDropWorld').addEventListener('click', async () => {
+      close();
+      try {
+        const itemData = item.toObject();
+        delete itemData._id;
+        delete itemData.folder;
+        delete itemData.sort;
+        delete itemData.ownership;
+        const created = await Item.create(itemData);
+        if (created) {
+          await item.delete();
+          ui.notifications.info(`<i class="fa-solid fa-box-open"></i> ${esc(item.name)} transferred to Items.`);
+        }
+      } catch (err) {
+        console.error(`[${MODULE_ID}] Drop → Items failed:`, err);
+        ui.notifications.error('Transfer to Items failed: ' + err.message);
+      }
+    });
+
+    // ---- Transfer to Player ----
+    dlg.querySelector('#cneDropPlayer').addEventListener('click', () => {
+      // Active players with an assigned character
+      const players = game.users.filter(u => u.active && !u.isGM && u.character);
+      const body = dlg.querySelector('#cneDropBody');
+
+      if (!players.length) {
+        body.innerHTML = `
+          <div style="padding:10px;color:#8a8a8a;font-size:12px;text-align:center;font-style:italic;">No active players with characters.</div>
+          <button type="button" id="cneDropBack" style="padding:6px 14px;background:transparent;border:1px solid #2a2a4a;border-radius:6px;color:#8a8a8a;cursor:pointer;font-size:12px;font-family:inherit;">Back</button>`;
+        body.querySelector('#cneDropBack').addEventListener('click', close);
+        return;
+      }
+
+      const rowsHtml = players.map(u => {
+        const charName = u.character?.name || '?';
+        const charImg = u.character?.img || 'icons/svg/mystery-man.svg';
+        return `
+          <button type="button" class="cne-drop-player-row" data-userid="${u.id}"
+                  style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(15,52,96,0.25);border:1px solid #2a4a38;border-radius:6px;color:#e8e8e8;cursor:pointer;font-size:12px;font-family:inherit;text-align:left;width:100%;transition:background 0.12s;">
+            <img src="${esc(charImg)}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid #2a4a38;" alt="">
+            <span style="flex:1;">
+              <span style="display:block;font-weight:600;">${esc(charName)}</span>
+              <span style="display:block;color:#8a8a8a;font-size:10px;">${esc(u.name)}</span>
+            </span>
+            <i class="fa-solid fa-arrow-right" style="color:#4a9eff;font-size:11px;"></i>
+          </button>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div style="font-size:11px;color:#c9a227;font-weight:600;padding-bottom:2px;">Transfer to…</div>
+        ${rowsHtml}
+        <button type="button" id="cneDropBack" style="padding:4px 12px;background:transparent;border:1px solid #2a2a4a;border-radius:6px;color:#8a8a8a;cursor:pointer;font-size:11px;font-family:inherit;margin-top:4px;align-self:flex-start;"><i class="fa-solid fa-arrow-left"></i> Back</button>`;
+
+      // Hover feedback on rows
+      for (const row of body.querySelectorAll('.cne-drop-player-row')) {
+        row.addEventListener('mouseenter', () => { row.style.background = 'rgba(15,52,96,0.5)'; });
+        row.addEventListener('mouseleave', () => { row.style.background = 'rgba(15,52,96,0.25)'; });
+        row.addEventListener('click', async () => {
+          const userId = row.dataset.userid;
+          const user = game.users.get(userId);
+          const actor = user?.character;
+          if (!actor) return;
+          close();
+          try {
+            const itemData = item.toObject();
+            delete itemData._id;
+            await actor.createEmbeddedDocuments('Item', [itemData]);
+            await item.delete();
+            ui.notifications.info(`<i class="fa-solid fa-hand-holding"></i> ${esc(item.name)} → ${esc(actor.name)}.`);
+          } catch (err) {
+            console.error(`[${MODULE_ID}] Drop → Player failed:`, err);
+            ui.notifications.error('Transfer failed: ' + err.message);
+          }
+        });
+      }
+
+      body.querySelector('#cneDropBack').addEventListener('click', () => {
+        // Re-render the dialog by removing and re-showing
+        overlay.remove();
+        this._showDropDialog(item);
+      });
+    });
+  }
+
+  /**
+   * Clicking a listed item row opens the item's own sheet — the "item card".
+   * Clicks that land on the row's interactive children (control buttons,
+   * defense checkbox, linked-ability icons) are ignored, and a native HTML5
+   * drag suppresses the trailing click event, so drag & drop is unaffected.
+   * @param {HTMLElement} root  A tab element containing `.cne-item` rows.
+   */
+  _bindItemCardOpen(root) {
+    for (const row of root.querySelectorAll('.cne-item[data-item-id]')) {
+      row.addEventListener('click', (ev) => {
+        if (ev.target.closest('.cne-item-controls, .cne-defense-check, .cne-ability-icon')) return;
+        ev.preventDefault();
+        const item = this.document.items.get(row.dataset.itemId);
+        item?.sheet.render(true);
+      });
+    }
+  }
+
   static #itemFromTarget(target) {
     const id = target.closest("[data-item-id]")?.dataset.itemId;
     return id ? this.document.items.get(id) : undefined;
