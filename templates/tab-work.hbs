@@ -1,0 +1,113 @@
+{{!-- WORK tab: Cypher Business worker attributes — position & pay,
+      performance dials, duties & skills, work notes. Hidden unless the
+      showWorkTab flag is enabled on the Settings tab. Mirrors the dossier
+      page/tab structure; accents are set inline per page. --}}
+<section class="tab cne-tab-work {{tab.cssClass}}" data-group="primary" data-tab="work">
+  {{#if editable}}{{#if isGM}}
+  <button type="button" class="cne-work-random" data-action="randomFillWork"
+          title="{{localize "CNE.Work.RandomFillHint"}}" aria-label="{{localize "CNE.Work.RandomFill"}}">
+    <i class="fa-solid fa-dice" aria-hidden="true"></i>
+  </button>
+  {{/if}}{{/if}}
+  {{#unless limited}}
+  <div class="cne-column">
+
+    <div class="cne-dossier cne-work-dossier">
+      <div class="cne-dossier-toolbar">
+        <div class="cne-dossier-tabs cne-work-tabs" role="tablist" aria-label="Work sections">
+          {{#each workTabs}}
+          <button type="button" class="cne-dossier-tab{{#if active}} active{{/if}}" role="tab"
+                  data-work-tab="{{id}}" style="--accent: {{accent}};"
+                  aria-selected="{{#if active}}true{{else}}false{{/if}}">
+            <span class="cne-dossier-tab-index">{{index}}</span>{{short}}
+          </button>
+          {{/each}}
+        </div>
+      </div>
+
+      {{#each workPages}}
+      <div class="cne-dossier-page cne-work-page{{#if active}} active{{/if}}" data-work-page="{{id}}"
+           style="--accent: {{accent}};" {{#unless active}}hidden{{/unless}}>
+        <div class="cne-page-head">
+          <span class="cne-page-number">{{index}}</span>
+          <div class="cne-page-head-text">
+            <h2>{{name}}</h2>
+            <p>{{summary}}</p>
+          </div>
+        </div>
+
+        {{#each groups}}
+        {{#if name}}<div class="cne-section-heading"><h3>{{name}}</h3></div>{{/if}}
+
+        {{#if dialList}}
+        <div class="cne-attr-rows">
+          {{#each fields}}
+          <div class="cne-attr-row">
+            <span class="cne-attr-label">{{label}}</span>
+            <span class="cne-brackets">[<input type="number" min="{{min}}" max="{{max}}" name="{{name}}" value="{{value}}">]</span>
+            <span class="cne-bounds">{{hint}}</span>
+          </div>
+          {{/each}}
+        </div>
+        {{else}}
+        <div class="cne-dossier-grid">
+          {{#each fields}}
+          <div class="cne-dfield{{#if wide}} wide{{/if}}">
+            <label class="cne-dfield-label">{{label}}</label>
+            {{#if hint}}<span class="cne-dfield-hint">{{hint}}</span>{{/if}}
+
+            {{#if gmOnly}}
+            <span class="cne-work-gmonly">{{localize "CNE.Work.GmOnly"}}</span>
+            {{else}}
+            {{#if isList}}
+            <div class="cne-list" data-list-key="{{key}}" data-list-ns="work">
+              <input type="hidden" name="{{name}}" value="{{value}}">
+              {{#if items.length}}
+              <ol class="cne-list-items">
+                {{#each items}}
+                <li>
+                  <span class="cne-list-entry">{{this}}</span>
+                  {{#if ../editable}}
+                  <button type="button" class="cne-list-remove" data-action="dossierListRemove"
+                          data-index="{{@index}}" title="{{localize 'CNE.Dossier.RemoveEntry'}}">✕</button>
+                  {{/if}}
+                </li>
+                {{/each}}
+              </ol>
+              {{/if}}
+              {{#if editable}}
+              <div class="cne-list-addrow">
+                <input type="text" class="cne-list-addinput" placeholder="{{localize 'CNE.Dossier.AddEntry'}}">
+                <button type="button" class="cne-list-add" data-action="dossierListAdd">{{localize "CNE.Dossier.Add"}}</button>
+              </div>
+              {{/if}}
+            </div>
+            {{else if isSelect}}
+            <select class="cne-dinput" name="{{name}}">
+              {{selectOptions choices selected=value}}
+            </select>
+            {{else if isDial}}
+            <div class="cne-brackets">[<input type="number" min="{{min}}" max="{{max}}" name="{{name}}" value="{{value}}">]</div>
+            {{else if isNumber}}
+            <input class="cne-dinput cne-number-input" type="number" min="{{min}}"{{#if max}} max="{{max}}"{{/if}}
+                   name="{{name}}" value="{{value}}" placeholder="—">
+            {{else if isArea}}
+            <textarea class="cne-dinput" name="{{name}}" rows="{{rows}}"
+                      placeholder="{{placeholder}}">{{value}}</textarea>
+            {{else}}
+            <textarea class="cne-dinput" name="{{name}}" rows="1"
+                      placeholder="{{placeholder}}">{{value}}</textarea>
+            {{/if}}
+            {{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{/each}}
+      </div>
+      {{/each}}
+    </div>
+
+  </div>
+  {{/unless}}
+</section>

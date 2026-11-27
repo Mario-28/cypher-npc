@@ -37,7 +37,8 @@ export const TRANSFER_FORMAT = 1;
 const FLAG_KEYS = [
   "movement", "size", "role", "tactics", "behaviour",
   "personality", "mannerisms", "secrets", "assets", "portrait",
-  "dossier", "dossierLists", "monster", "monsterLists", "monsterAttacks"
+  "dossier", "dossierLists", "monster", "monsterLists", "monsterAttacks",
+  "work", "workLists"
 ];
 
 /** Item types accepted on import (NPC types + abilities used as defenses). */
@@ -180,7 +181,7 @@ export async function applyNpcImport(actor, data) {
   // Object namespaces are merged PER KEY (skip-empty per key), so a
   // partial file never wipes sibling fields. portrait / assets /
   // scalars are written wholesale below.
-  const PER_KEY_NAMESPACES = new Set(["dossier", "monster", "dossierLists", "monsterLists", "portrait"]);
+  const PER_KEY_NAMESPACES = new Set(["dossier", "monster", "dossierLists", "monsterLists", "portrait", "work", "workLists"]);
   const SPECIALIZED = new Set([...PER_KEY_NAMESPACES, "monsterAttacks"]);
   for (const key of FLAG_KEYS) {
     if (SPECIALIZED.has(key)) continue;

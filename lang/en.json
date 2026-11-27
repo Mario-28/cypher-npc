@@ -10,6 +10,7 @@
       "Action": "Action",
       "Combat": "Combat",
       "Equipment": "Equipment",
+      "Work": "Work",
       "Info": "Info",
       "Settings": "Settings",
       "MonsterStats": "Monster Stats"
@@ -137,7 +138,36 @@
       "SectionLabel": "Custom label (optional)",
       "Module": "Module",
       "ModuleInfo": "This sheet is provided by the CYPHER NPC module. You can switch back to the standard sheet via the sheet configuration in the title bar.",
-      "DefaultSheetSetting": "A world setting controls whether this sheet is the default for NPCs (Module Settings → CYPHER NPC)."
+      "DefaultSheetSetting": "A world setting controls whether this sheet is the default for NPCs (Module Settings → CYPHER NPC).",
+      "Work": "WORK tab",
+      "ShowWorkTab": "Show WORK tab",
+      "ShowWorkTabHint": "Adds a WORK tab to this NPC's sheet with Cypher Business worker attributes: position & pay, performance dials, duties & skills, and work notes. Off by default."
+    },
+    "Work": {
+      "GmOnly": "GM only — never shown to players.",
+      "Domains": {
+        "leadership": "Leadership",
+        "operations": "Operations",
+        "marketing": "Marketing",
+        "finance": "Finance",
+        "security": "Security"
+      },
+      "Shifts": {
+        "day": "Day",
+        "night": "Night",
+        "rotating": "Rotating",
+        "onCall": "On call"
+      },
+      "Statuses": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "former": "Former"
+      },
+      "RandomFill": "Random WORK fill",
+      "RandomFillHint": "Fill every WORK field with random values (GM only).",
+      "RandomConfirm": "Randomly fill every WORK field? Current values will be overwritten.",
+      "Yes": "Yes",
+      "No": "No"
     },
     "Items": {
       "New": "New {type}",

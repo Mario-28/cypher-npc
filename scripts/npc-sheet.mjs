@@ -15,6 +15,7 @@ import { MODULE_ID, MODULE_PATH, ITEM_GROUP_BY_TYPE, PC_ONLY_ITEM_TYPES, TOGGLED
 import { CypherAdapter } from "./cypher-adapter.mjs";
 import { DOSSIER_SECTIONS, extractDossierData, camelize } from "./dossier.mjs";
 import { MONSTER_SECTIONS, extractMonsterData, monsterFlagKey } from "./monster.mjs";
+import { WORK_SECTIONS, WORK_DOMAINS, WORK_SHIFTS, WORK_STATUSES, randomWorkData } from "./work.mjs";
 import { buildNpcExport, applyNpcImport } from "./importer.mjs";
 
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -48,7 +49,8 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       dossierListRemove: CypherNpcEleganceSheet.#onDossierListRemove,
       assetAdd: CypherNpcEleganceSheet.#onAssetAdd,
       assetRemove: CypherNpcEleganceSheet.#onAssetRemove,
-      npcExport: CypherNpcEleganceSheet.#onNpcExport
+      npcExport: CypherNpcEleganceSheet.#onNpcExport,
+      randomFillWork: CypherNpcEleganceSheet.#onRandomFillWork
     }
   };
 
@@ -60,6 +62,7 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
         { id: "persona", label: "CNE.Tabs.Persona", icon: "fa-solid fa-masks-theater" },
         { id: "combat", label: "CNE.Tabs.Combat", icon: "fa-solid fa-shield-halved" },
         { id: "equipment", label: "CNE.Tabs.Equipment", icon: "fa-solid fa-sack-xmark" },
+        { id: "work", label: "CNE.Tabs.Work", icon: "fa-solid fa-briefcase" },
         { id: "info", label: "CNE.Tabs.Info", icon: "fa-solid fa-scroll" },
         { id: "settings", label: "CNE.Tabs.Settings", icon: "fa-solid fa-gear" }
       ],
@@ -90,6 +93,10 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     },
     equipment: {
       template: `${MODULE_PATH}/templates/tab-equipment.hbs`,
+      scrollable: [""]
+    },
+    work: {
+      template: `${MODULE_PATH}/templates/tab-work.hbs`,
       scrollable: [""]
     },
     info: {
@@ -178,6 +185,16 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       context.dossierPages = dossier.pages;
     }
 
+    // WORK tab — Cypher Business worker attributes. Hidden unless enabled
+    // on the Settings tab (showWorkTab flag, default off).
+    context.showWork = flags.showWorkTab === true;
+    context.isGM = game.user?.isGM === true;
+    if (context.showWork) {
+      const work = this._prepareWorkSections(flags);
+      context.workTabs = work.tabs;
+      context.workPages = work.pages;
+    }
+
     // Item groups (sorted, archived filtered out).
     context.itemGroups = this._prepareItemGroups();
     const equipment = this._prepareEquipmentSections(context.itemGroups);
@@ -242,6 +259,8 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
         tabs.persona.label = game.i18n.localize("CNE.Tabs.MonsterStats");
         tabs.persona.icon = "fa-solid fa-dragon";
       }
+      // WORK tab is opt-in per NPC (Settings tab checkbox).
+      if (this.document.flags?.[MODULE_ID]?.showWorkTab !== true) delete tabs.work;
     }
     return tabs;
   }
@@ -468,6 +487,85 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
             ? value.split("\n").map(s => s.trim()).filter(Boolean)
             : [],
           editable: this.isEditable
+        }];
+      }));
+
+      pages.push({
+        id: section.id,
+        name: section.name,
+        accent: section.accent,
+        index,
+        summary: section.summary,
+        active,
+        groups: (section.groups ?? [{ name: "", keys: section.fields.map(f => f.key), dialList: false }])
+          .map(g => ({
+            name: g.name,
+            dialList: !!g.dialList,
+            fields: g.keys.map(k => fieldMap.get(k)).filter(Boolean)
+          }))
+      });
+    }
+
+    return { tabs, pages };
+  }
+
+  /**
+   * Bake the WORK section/field definitions together with current flag
+   * values for the work tab template. Mirrors _prepareDossierSections, with
+   * three additions: `select` fields (options baked as localized choice
+   * arrays), dial min/max bounds, and gmOnly fields — the latter are baked
+   * away from non-GM clients entirely (value never enters their DOM).
+   * The active page is remembered across re-renders via this._workPage.
+   * @param {object} flags  actor.flags[MODULE_ID]
+   * @returns {{tabs: object[], pages: object[]}}
+   */
+  _prepareWorkSections(flags) {
+    const work = flags.work ?? {};
+    const workLists = flags.workLists ?? {};
+    const isGm = game.user?.isGM === true;
+    this._workPage ??= "position";
+    const activeId = this._workPage;
+
+    const choiceSets = {
+      domains: CypherNpcEleganceSheet.#choices("CNE.Work.Domains", WORK_DOMAINS),
+      shifts: CypherNpcEleganceSheet.#choices("CNE.Work.Shifts", WORK_SHIFTS),
+      statuses: CypherNpcEleganceSheet.#choices("CNE.Work.Statuses", WORK_STATUSES)
+    };
+
+    const tabs = [];
+    const pages = [];
+    for (const [i, section] of WORK_SECTIONS.entries()) {
+      const index = String(i + 1).padStart(2, "0");
+      const active = section.id === activeId;
+      tabs.push({ id: section.id, short: section.short, accent: section.accent, index, active });
+
+      const fieldMap = new Map(section.fields.map(f => {
+        const value = f.type === "list" ? (workLists[f.key] ?? "") : (work[f.key] ?? "");
+        const gmOnly = f.gmOnly === true && !isGm;
+        return [f.key, {
+          key: f.key,
+          label: f.label,
+          hint: f.hint,
+          wide: f.wide,
+          rows: f.rows,
+          min: f.min ?? (f.type === "dial" || f.type === "number" ? 0 : null),
+          max: f.max ?? (f.type === "dial" ? 10 : null),
+          placeholder: f.placeholder,
+          isList: f.type === "list",
+          isDial: f.type === "dial",
+          isNumber: f.type === "number",
+          isArea: f.type === "area",
+          isSelect: f.type === "select",
+          choices: f.type === "select" ? choiceSets[f.options] : null,
+          gmOnly,
+          name: f.type === "list"
+            ? `flags.${MODULE_ID}.workLists.${f.key}`
+            : `flags.${MODULE_ID}.work.${f.key}`,
+          value: gmOnly ? "" : value,
+          items: f.type === "list"
+            ? value.split("\n").map(s => s.trim()).filter(Boolean)
+            : [],
+          editable: this.isEditable && !gmOnly
         }];
       }));
 
@@ -1238,6 +1336,26 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
       });
     }
 
+    /* ---------- Work page tabs: same client-side switch ---------- */
+    this._workPage ??= "position";
+    const workTabs = this.element.querySelector(".cne-work-tabs");
+    if (workTabs) {
+      workTabs.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-work-tab]");
+        if (!btn || btn.classList.contains("active")) return;
+        this._workPage = btn.dataset.workTab;
+        for (const b of workTabs.querySelectorAll("[data-work-tab]")) {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        }
+        for (const page of this.element.querySelectorAll("[data-work-page]")) {
+          page.hidden = page.dataset.workPage !== this._workPage;
+          if (!page.hidden) growVisibleTextareas(page);
+        }
+      });
+    }
+
     /* ---------- Dossier lists: Enter in the add-input triggers Add ---------- */
     for (const addInput of this.element.querySelectorAll(".cne-list-addinput")) {
       addInput.addEventListener("keydown", (ev) => {
@@ -1353,6 +1471,12 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
    * @override
    */
   changeTab(tab, options = {}) {
+    // WORK tab is opt-in (Settings tab). Redirect to the initial tab when
+    // it is not enabled for this NPC (e.g. a restored active tab after the
+    // flag was switched off), so the sheet never renders an empty page.
+    if (tab === "work" && this.document.flags?.[MODULE_ID]?.showWorkTab !== true) {
+      tab = this.constructor.TABS.primary.initial;
+    }
     const group = options.group ?? "primary";
 
     // Remember active tab so re-renders (submitOnChange) don't snap back to "main"
@@ -1699,7 +1823,9 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     const text = input?.value.trim();
     if (!wrap || !text) return;
     const key = wrap.dataset.listKey;
-    const ns = wrap.dataset.listNs === "monster" ? "monsterLists" : "dossierLists";
+    const ns = wrap.dataset.listNs === "monster" ? "monsterLists"
+      : wrap.dataset.listNs === "work" ? "workLists"
+      : "dossierLists";
     const current = (this.document.flags?.[MODULE_ID]?.[ns]?.[key] ?? "")
       .split("\n").map(s => s.trim()).filter(Boolean);
     current.push(text);
@@ -1712,7 +1838,9 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     event.preventDefault();
     const wrap = target.closest("[data-list-key]");
     const key = wrap?.dataset.listKey;
-    const ns = wrap?.dataset.listNs === "monster" ? "monsterLists" : "dossierLists";
+    const ns = wrap?.dataset.listNs === "monster" ? "monsterLists"
+      : wrap?.dataset.listNs === "work" ? "workLists"
+      : "dossierLists";
     const index = Number(target.dataset.index);
     if (!key || !Number.isInteger(index)) return;
     const current = (this.document.flags?.[MODULE_ID]?.[ns]?.[key] ?? "")
@@ -1720,6 +1848,22 @@ export class CypherNpcEleganceSheet extends HandlebarsApplicationMixin(ActorShee
     if (index < 0 || index >= current.length) return;
     current.splice(index, 1);
     await this.document.update({ [`flags.${MODULE_ID}.${ns}.${key}`]: current.join("\n") });
+  }
+
+  static async #onRandomFillWork(event, target) {
+    event.preventDefault();
+    // GM only — the fill writes managerNotes, which players must never touch.
+    if (game.user?.isGM !== true) return;
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("CNE.Work.RandomFill") },
+      content: `<p>${foundry.utils.escapeHTML(game.i18n.localize("CNE.Work.RandomConfirm"))}</p>`,
+      modal: true,
+      rejectClose: false,
+      ok: { label: game.i18n.localize("CNE.Work.Yes"), icon: "fa-solid fa-dice" },
+      cancel: { label: game.i18n.localize("CNE.Work.No"), icon: "fa-solid fa-xmark" }
+    }).catch(() => false);
+    if (!confirmed) return;
+    await this.document.update(randomWorkData());
   }
 
   /** Append an entry to the Equipment-tab ASSETS list flag. */

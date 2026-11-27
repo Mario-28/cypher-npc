@@ -15,6 +15,17 @@
     </fieldset>
 
     <fieldset class="cne-panel">
+      <legend class="cne-ribbon">{{localize "CNE.SettingsTab.Work"}}</legend>
+      <div class="cne-field cne-check">
+        <input id="cne-set-work-{{actor.id}}" type="checkbox"
+               name="flags.cypher-npc-elegance.showWorkTab"
+               {{checked flags.showWorkTab}}>
+        <label class="cne-label" for="cne-set-work-{{actor.id}}">{{localize "CNE.SettingsTab.ShowWorkTab"}}</label>
+      </div>
+      <p class="cne-hint">{{localize "CNE.SettingsTab.ShowWorkTabHint"}}</p>
+    </fieldset>
+
+    <fieldset class="cne-panel">
       <legend class="cne-ribbon">{{localize "CNE.SettingsTab.Portrait"}}</legend>
       <div class="cne-grid-2">
         <div class="cne-field">

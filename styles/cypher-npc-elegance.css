@@ -43,6 +43,7 @@
     --cne-c-equipment: #5da876;
     --cne-c-info: #4a90d9;
     --cne-c-settings: #8b93a1;
+    --cne-c-work: #c68f3f;
 
     color-scheme: dark;
     font-family: var(--cne-font-body);
@@ -169,11 +170,51 @@
   .cypher-npc-elegance .cne-rail-persona { --cne-rail-color: var(--cne-c-persona); }
   .cypher-npc-elegance .cne-rail-combat { --cne-rail-color: var(--cne-c-combat); }
   .cypher-npc-elegance .cne-rail-equipment { --cne-rail-color: var(--cne-c-equipment); }
+  .cypher-npc-elegance .cne-rail-work { --cne-rail-color: var(--cne-c-work); }
+
+  /* WORK tab — dice random-fill button (top-right corner) */
+  .cypher-npc-elegance .cne-tab-work { position: relative; }
+  .cypher-npc-elegance .cne-work-tabs { padding-right: 28px; }
+  .cypher-npc-elegance .cne-work-random {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 100;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--cne-c-work);
+    background: rgba(198, 143, 63, 0.08);
+    border: 1px solid rgba(198, 143, 63, 0.35);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .cypher-npc-elegance .cne-work-random:hover {
+    background: rgba(198, 143, 63, 0.22);
+    transform: rotate(-12deg) scale(1.08);
+  }
   .cypher-npc-elegance .cne-rail-info { --cne-rail-color: var(--cne-c-info); }
   .cypher-npc-elegance .cne-rail-settings { --cne-rail-color: var(--cne-c-settings); }
 
   /* Settings is icon-only (just a cog). */
   .cypher-npc-elegance .cne-rail-settings .cne-rail-text { display: none; }
+
+  /* WORK tab — GM-only field placeholder. Non-GM clients never receive the
+     flag value; the template renders this note instead of the textarea. */
+  .cypher-npc-elegance .cne-work-gmonly {
+    display: block;
+    padding: 6px 10px;
+    border: 1px dashed var(--cne-panel-edge);
+    border-radius: 4px;
+    font-size: 11px;
+    font-style: italic;
+    color: #8b93a1;
+  }
 
   /* ------------------------------------------------------------------ */
   /*  Tab sections (each tab part renders as a direct child of          */
